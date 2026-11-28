@@ -2,6 +2,8 @@
 // Tahap 1: User, Product, FinancialTransaction.
 // Tahap 2 (aditif, backward-compatible): Supplier, PurchaseOrder, GoodsReceipt,
 // ProductBatch, StockMovement. Kolom Tahap 1 tidak diubah/dihapus.
+// Tahap 3 (aditif, backward-compatible): CustomerProfile, CustomerAddress, Order,
+// OrderItem, OrderStatusHistory, CustomerInteraction, FinancialTransaction.customerId.
 //
 // Catatan: SQLite tidak mendukung enum native, sehingga kolom kategori/peran/status
 // memakai String yang divalidasi di layer Zod (lib/validators) dan TypeScript.
@@ -32,6 +34,15 @@ model User {
   goodsReceipts  GoodsReceipt[]         @relation("ReceivedGoods")
   stockMovements StockMovement[]        @relation("CreatedStockMovements")
 
+  customerProfile CustomerProfile?
+  customerOrders  Order[]              @relation("CustomerOrders")
+  createdOrders   Order[]              @relation("CreatedOrders")
+  orderStatusLogs OrderStatusHistory[] @relation("OrderStatusChanges")
+
+  customerTransactions FinancialTransaction[] @relation("CustomerTransactions")
+  customerInteractions CustomerInteraction[]  @relation("CustomerInteractions")
+  staffInteractions    CustomerInteraction[]  @relation("StaffInteractions")
+
   @@index([role])
   @@index([isActive])
   @@map("users")
@@ -61,6 +72,7 @@ model Product {
   goodsReceiptItems  GoodsReceiptItem[]
   batches            ProductBatch[]
   stockMovements     StockMovement[]
+  orderItems         OrderItem[]
 
   @@index([category])
   @@index([isActive])
@@ -83,17 +95,20 @@ model FinancialTransaction {
   status      String   @default("posted") // posted | void
   externalRef String?
   productId   String?
+  customerId  String? // Tahap 3: opsional agar transaksi lama tetap valid
   createdById String
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
   product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+  customer  User?    @relation("CustomerTransactions", fields: [customerId], references: [id], onDelete: SetNull)
   createdBy User     @relation("CreatedTransactions", fields: [createdById], references: [id], onDelete: Restrict)
 
   @@index([type, occurredAt])
   @@index([category, occurredAt])
   @@index([status])
   @@index([productId])
+  @@index([customerId])
   @@index([createdById])
   @@map("financial_transactions")
 }
@@ -284,4 +299,142 @@ model StockMovement {
   @@index([reason])
   @@index([occurredAt])
   @@map("stock_movements")
+}
+
+// ============================================================
+// TAHAP 3 — CRM & PEMESANAN
+// ============================================================
+
+model CustomerProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique // User dengan role customer
+  customerType    String   @default("rumah_tangga") // rumah_tangga | reseller | rutin
+  preferenceNotes String? // preferensi produk, jam kirim, pantangan, dll.
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user      User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  addresses CustomerAddress[]
+
+  @@index([customerType])
+  @@map("customer_profiles")
+}
+
+model CustomerAddress {
+  id                String   @id @default(cuid())
+  customerProfileId String
+  label             String // mis. Rumah, Kios, Kantor
+  recipientName     String
+  phone             String
+  addressLine       String
+  district          String?
+  city              String
+  postalCode        String?
+  notes             String? // patokan / instruksi kurir
+  isPrimary         Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  orders          Order[]
+
+  @@index([customerProfileId, isPrimary])
+  @@map("customer_addresses")
+}
+
+model Order {
+  id              String    @id @default(cuid())
+  number          String    @unique
+  customerId      String // User dengan role customer
+  addressId       String? // alamat tersimpan (opsional, bisa terhapus)
+  status          String    @default("pending_payment") // pending_payment | paid | processing | completed | cancelled
+  subtotal        Int       @default(0)
+  shippingCost    Int       @default(0)
+  discountAmount  Int       @default(0)
+  totalAmount     Int       @default(0)
+  // Snapshot tujuan kirim agar riwayat pesanan tidak berubah saat alamat diedit.
+  shippingName    String?
+  shippingPhone   String?
+  shippingAddress String?
+  notes           String?
+  cancelReason    String?
+  placedAt        DateTime  @default(now())
+  paidAt          DateTime?
+  completedAt     DateTime?
+  cancelledAt     DateTime?
+  createdById     String? // staff yang membuat pesanan; null jika dibuat customer sendiri
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  customer     User                  @relation("CustomerOrders", fields: [customerId], references: [id], onDelete: Restrict)
+  address      CustomerAddress?      @relation(fields: [addressId], references: [id], onDelete: SetNull)
+  createdBy    User?                 @relation("CreatedOrders", fields: [createdById], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  history      OrderStatusHistory[]
+  interactions CustomerInteraction[]
+
+  @@index([customerId, placedAt])
+  @@index([status])
+  @@index([placedAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  productId   String
+  productSku  String // snapshot
+  productName String // snapshot
+  quantity    Int
+  unitPrice   Int // harga jual saat pesan, Rupiah
+  unitCost    Int    @default(0) // HPP saat pesan (snapshot)
+  subtotal    Int
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, productId])
+  @@index([productId])
+  @@map("order_items")
+}
+
+model OrderStatusHistory {
+  id          String   @id @default(cuid())
+  orderId     String
+  fromStatus  String? // null untuk status awal
+  toStatus    String
+  note        String?
+  changedById String? // null jika perubahan oleh sistem/customer
+  createdAt   DateTime @default(now())
+
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  changedBy User? @relation("OrderStatusChanges", fields: [changedById], references: [id], onDelete: SetNull)
+
+  @@index([orderId, createdAt])
+  @@map("order_status_history")
+}
+
+model CustomerInteraction {
+  id         String    @id @default(cuid())
+  customerId String // User dengan role customer
+  orderId    String? // pesanan terkait (opsional)
+  staffId    String // staff/admin pencatat
+  type       String // complaint | follow_up | inquiry | feedback | other
+  status     String    @default("open") // open | in_progress | resolved
+  subject    String
+  notes      String?
+  followUpAt DateTime? // jadwal tindak lanjut
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  customer User   @relation("CustomerInteractions", fields: [customerId], references: [id], onDelete: Cascade)
+  staff    User   @relation("StaffInteractions", fields: [staffId], references: [id], onDelete: Restrict)
+  order    Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([customerId, createdAt])
+  @@index([status, followUpAt])
+  @@index([type])
+  @@index([staffId])
+  @@map("customer_interactions")
 }
