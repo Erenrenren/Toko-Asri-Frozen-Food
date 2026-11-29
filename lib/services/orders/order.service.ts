@@ -399,14 +399,19 @@ export async function updateOrderStatus(
       const from = order.status as OrderStatus;
       const to = input.status;
 
-      if (isCustomer && !(to === "cancelled" && from === "pending_payment")) {
-        throw forbidden(
-          "Anda hanya dapat membatalkan pesanan yang belum dibayar. Hubungi toko untuk perubahan lain.",
-        );
+      // Customer hanya boleh membatalkan. Cek transisi lebih dulu agar pesanan yang
+      // sudah selesai/dibatalkan dibalas 409 yang jelas, bukan 403 yang menyesatkan.
+      if (isCustomer && to !== "cancelled") {
+        throw forbidden("Anda hanya dapat membatalkan pesanan. Hubungi toko untuk perubahan lain.");
       }
       if (!isValidOrderTransition(from, to)) {
         throw conflict(
           `Pesanan berstatus "${ORDER_STATUS_LABELS[from]}" tidak dapat diubah menjadi "${ORDER_STATUS_LABELS[to]}".`,
+        );
+      }
+      if (isCustomer && from !== "pending_payment") {
+        throw forbidden(
+          "Pesanan yang sudah dibayar tidak dapat dibatalkan sendiri. Hubungi toko untuk pembatalan.",
         );
       }
 
