@@ -1,5 +1,6 @@
 import type {
   BatchStatus,
+  CustomerSegment,
   CustomerType,
   InteractionStatus,
   InteractionType,
@@ -18,6 +19,7 @@ import type {
 
 export {
   BATCH_STATUSES,
+  CUSTOMER_SEGMENTS,
   CUSTOMER_TYPES,
   INTERACTION_STATUSES,
   INTERACTION_TYPES,
@@ -175,6 +177,27 @@ export const ORDER_REVENUE_STATUSES: readonly OrderStatus[] = [
   "processing",
   "completed",
 ];
+
+export const CUSTOMER_SEGMENT_LABELS: Record<CustomerSegment, string> = {
+  baru: "Pembeli baru",
+  aktif: "Aktif",
+  repeat_buyer: "Repeat buyer",
+  dormant: "Dormant",
+  vip: "VIP",
+};
+
+/** Ambang batas segmentasi otomatis pelanggan (lihat lib/services/crm/segmentation.ts). */
+export const CUSTOMER_SEGMENT_RULES = {
+  /** Pelanggan dianggap baru bila akun/pesanan pertamanya dalam N hari terakhir. */
+  newWithinDays: 30,
+  /** Tanpa pesanan sah selama N hari → dormant. */
+  dormantAfterDays: 60,
+  /** VIP: total belanja minimal (Rupiah) dan jumlah pesanan sah minimal. */
+  vipMinSpent: 2_000_000,
+  vipMinOrders: 3,
+  /** Repeat buyer: jumlah pesanan sah minimal. */
+  repeatMinOrders: 2,
+} as const;
 
 export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
   complaint: "Keluhan",

@@ -380,6 +380,15 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const CUSTOMER_SEGMENTS = [
+  "baru",
+  "aktif",
+  "repeat_buyer",
+  "dormant",
+  "vip",
+] as const;
+export type CustomerSegment = (typeof CUSTOMER_SEGMENTS)[number];
+
 export const INTERACTION_TYPES = [
   "complaint",
   "follow_up",
@@ -426,12 +435,18 @@ export interface CustomerDTO {
   phone: string | null;
   isActive: boolean;
   customerType: CustomerType;
+  segment: CustomerSegment; // dihitung otomatis dari frekuensi & nilai belanja
   preferenceNotes: string | null;
   primaryAddress: CustomerAddressDTO | null;
   addresses: CustomerAddressDTO[];
   stats: CustomerStatsDTO;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerSegmentSummaryDTO {
+  total: number;
+  segments: Record<CustomerSegment, number>;
 }
 
 export interface CustomerOrderSummaryDTO {

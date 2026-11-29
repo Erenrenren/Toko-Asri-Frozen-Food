@@ -1,8 +1,9 @@
 import { Prisma } from "@prisma/client";
 
 import { conflict, notFound } from "@/lib/api/errors";
-import { ORDER_REVENUE_STATUSES } from "@/lib/constants";
+import { CUSTOMER_SEGMENTS, ORDER_REVENUE_STATUSES } from "@/lib/constants";
 import { prisma } from "@/lib/db/prisma";
+import { computeCustomerSegment } from "@/lib/services/crm/segmentation";
 import { buildPagination } from "@/lib/services/scm/scm.utils";
 import type {
   CustomerAddressCreateInput,
@@ -14,6 +15,8 @@ import type {
   CustomerDTO,
   CustomerDetailDTO,
   CustomerOrderSummaryDTO,
+  CustomerSegment,
+  CustomerSegmentSummaryDTO,
   CustomerStatsDTO,
   CustomerType,
   OrderStatus,
@@ -78,6 +81,7 @@ export function mapCustomer(
     phone: user.phone,
     isActive: user.isActive,
     customerType: (profile?.customerType ?? "rumah_tangga") as CustomerType,
+    segment: computeCustomerSegment(stats, user.createdAt),
     preferenceNotes: profile?.preferenceNotes ?? null,
     primaryAddress: addresses.find((address) => address.isPrimary) ?? null,
     addresses,
@@ -158,6 +162,7 @@ export async function getCustomerStatsMap(
 export interface ListCustomersParams {
   search?: string;
   type?: CustomerType;
+  segment?: CustomerSegment;
   isActive?: boolean;
   page: number;
   pageSize: number;
@@ -203,6 +208,26 @@ function buildCustomerWhere(
 export async function listCustomers(params: ListCustomersParams) {
   const where = buildCustomerWhere(params);
 
+  // Segmen dihitung dari agregat pesanan sehingga tidak bisa difilter di SQL.
+  // Untuk filter segmen, ambil semua pelanggan yang cocok lalu paginasi di memori
+  // (jumlah pelanggan toko kecil-menengah); tanpa filter tetap paginasi di database.
+  if (params.segment) {
+    const users = await prisma.user.findMany({
+      where,
+      include: customerInclude,
+      orderBy: [{ isActive: "desc" }, { name: "asc" }],
+    });
+    const stats = await getCustomerStatsMap(users.map((user) => user.id));
+    const matched = users
+      .map((user) => mapCustomer(user, stats.get(user.id)))
+      .filter((customer) => customer.segment === params.segment);
+
+    return {
+      items: matched.slice(params.skip, params.skip + params.pageSize),
+      meta: buildPagination(params.page, params.pageSize, matched.length),
+    };
+  }
+
   const [total, users] = await Promise.all([
     prisma.user.count({ where }),
     prisma.user.findMany({
@@ -220,6 +245,24 @@ export async function listCustomers(params: ListCustomersParams) {
     items: users.map((user) => mapCustomer(user, stats.get(user.id))),
     meta: buildPagination(params.page, params.pageSize, total),
   };
+}
+
+/** Jumlah pelanggan aktif (akun tidak dinonaktifkan) per segmen. */
+export async function getCustomerSegmentSummary(): Promise<CustomerSegmentSummaryDTO> {
+  const users = await prisma.user.findMany({
+    where: { role: "customer", isActive: true },
+    include: customerInclude,
+  });
+  const stats = await getCustomerStatsMap(users.map((user) => user.id));
+
+  const segments = Object.fromEntries(
+    CUSTOMER_SEGMENTS.map((segment) => [segment, 0]),
+  ) as Record<CustomerSegment, number>;
+  for (const user of users) {
+    segments[mapCustomer(user, stats.get(user.id)).segment] += 1;
+  }
+
+  return { total: users.length, segments };
 }
 
 async function findCustomerRecord(id: string): Promise<CustomerRecord> {

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ORDER_STATUS_TRANSITIONS } from "@/lib/constants";
 import {
+  CUSTOMER_SEGMENTS,
   CUSTOMER_TYPES,
   INTERACTION_STATUSES,
   INTERACTION_TYPES,
@@ -94,6 +95,7 @@ export const customerAddressUpdateSchema = z.object(customerAddressBaseFields).p
 
 export const customerQuerySchema = z.object({
   type: z.enum(CUSTOMER_TYPES).optional(),
+  segment: z.enum(CUSTOMER_SEGMENTS).optional(),
   isActive: z.enum(["true", "false"]).optional(),
 });
 
