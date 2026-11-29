@@ -43,11 +43,14 @@ Pengembalian dihitung dari mutasi nyata (keluar dikurangi yang sudah dikembalika
 idempoten dan tidak menambah stok untuk pesanan yang tidak pernah mengurangi stok (mis. data
 seed).
 
-### Batasan yang diketahui
+### Pemulihan batch
 
-Stok yang dikembalikan masuk ke total stok produk **tanpa membuat batch**, jadi batch asal
-tidak dipulihkan. Selisih ini sudah ditoleransi FIFO Tahap 2 (stok produk tetap sumber
-kebenaran), tetapi laporan batch & expiry tidak ikut bertambah.
+Saat pembatalan, sisa (`remainingQty`) **batch asal** ikut dipulihkan. Alokasi dibaca dari
+mutasi penjualan pesanan: `batchId` bila satu batch, atau catatan FIFO
+(`FIFO 2 batch: A (27), B (1)`) bila lebih dari satu. Pengembalian berjalan dengan urutan
+terbalik, dibatasi `receivedQty`, dan batch `depleted` aktif kembali. Batch yang sudah
+kedaluwarsa/dimusnahkan tidak disentuh; sisanya hanya menambah stok produk. Hasilnya, total
+stok produk = total sisa batch (diverifikasi di uji E2E, termasuk pesanan lintas dua batch).
 
 ## 3. Transisi status & riwayat
 
@@ -68,6 +71,8 @@ completed, cancelled → (status akhir)
 - `paid` mengisi `paidAt`, `completed` mengisi `completedAt`.
 - Hak akses: staff/admin untuk semua transisi. Customer hanya boleh membatalkan pesanan
   **miliknya sendiri** yang masih `pending_payment`; pesanan orang lain terlihat sebagai 404.
+  Urutan cek: transisi lain dari customer → 403, transisi tidak sah (mis. batal ulang) → 409,
+  batal pesanan yang sudah dibayar → 403 (harus lewat toko).
 - Perubahan memakai pengecekan status asal (optimistic), jadi dua permintaan bersamaan tidak
   bisa memproses transisi yang sama dua kali (yang kedua ditolak 409).
 
