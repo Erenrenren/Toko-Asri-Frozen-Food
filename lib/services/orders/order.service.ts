@@ -8,7 +8,7 @@ import {
   deductOrderStock,
   restoreOrderStock,
 } from "@/lib/services/orders/order-stock";
-import { generateDocumentNumber } from "@/lib/services/scm/scm.utils";
+import { buildPagination, generateDocumentNumber } from "@/lib/services/scm/scm.utils";
 import {
   isValidOrderTransition,
   type OrderCreateInput,
@@ -17,6 +17,7 @@ import {
 import type {
   CustomerType,
   OrderDTO,
+  OrderListItemDTO,
   OrderStatus,
   Role,
 } from "@/types/domain";
@@ -104,6 +105,81 @@ export async function getOrderById(
   });
   if (!order) throw notFound("Pesanan tidak ditemukan.");
   return mapOrder(order);
+}
+
+// ============================================================
+// Daftar pesanan
+// ============================================================
+
+export interface ListOrdersParams {
+  /** Cari nomor pesanan atau nama/email pelanggan. */
+  search?: string;
+  status?: OrderStatus;
+  /** Wajib diisi untuk customer agar hanya melihat pesanannya sendiri. */
+  customerId?: string;
+  from?: Date;
+  to?: Date;
+  page: number;
+  pageSize: number;
+  skip: number;
+}
+
+export async function listOrders(params: ListOrdersParams) {
+  const placedAt =
+    params.from || params.to
+      ? {
+          ...(params.from ? { gte: params.from } : {}),
+          ...(params.to ? { lte: params.to } : {}),
+        }
+      : undefined;
+
+  const where: Prisma.OrderWhereInput = {
+    ...(params.status ? { status: params.status } : {}),
+    ...(params.customerId ? { customerId: params.customerId } : {}),
+    ...(placedAt ? { placedAt } : {}),
+    ...(params.search
+      ? {
+          OR: [
+            { number: { contains: params.search } },
+            { customer: { is: { name: { contains: params.search } } } },
+            { customer: { is: { email: { contains: params.search } } } },
+          ],
+        }
+      : {}),
+  };
+
+  const [total, orders] = await Promise.all([
+    prisma.order.count({ where }),
+    prisma.order.findMany({
+      where,
+      orderBy: { placedAt: "desc" },
+      skip: params.skip,
+      take: params.pageSize,
+      include: {
+        customer: { select: { id: true, name: true } },
+        items: { select: { quantity: true } },
+      },
+    }),
+  ]);
+
+  const items: OrderListItemDTO[] = orders.map((order) => ({
+    id: order.id,
+    number: order.number,
+    status: order.status as OrderStatus,
+    customer: { id: order.customer.id, name: order.customer.name },
+    itemCount: order.items.length,
+    totalQuantity: order.items.reduce((sum, item) => sum + item.quantity, 0),
+    subtotal: order.subtotal,
+    shippingCost: order.shippingCost,
+    discountAmount: order.discountAmount,
+    totalAmount: order.totalAmount,
+    placedAt: order.placedAt.toISOString(),
+    paidAt: order.paidAt?.toISOString() ?? null,
+    completedAt: order.completedAt?.toISOString() ?? null,
+    cancelledAt: order.cancelledAt?.toISOString() ?? null,
+  }));
+
+  return { items, meta: buildPagination(params.page, params.pageSize, total) };
 }
 
 // ============================================================

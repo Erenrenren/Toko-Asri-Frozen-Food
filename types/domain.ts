@@ -565,3 +565,21 @@ export interface CrmOverviewDTO {
   topCustomers: CrmTopCustomerDTO[];
   generatedAt: string;
 }
+
+/** Baris ringkas daftar pesanan (GET /api/orders). Detail lengkap: OrderDTO. */
+export interface OrderListItemDTO {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  customer: Pick<UserDTO, "id" | "name">;
+  itemCount: number;
+  totalQuantity: number;
+  subtotal: number;
+  shippingCost: number;
+  discountAmount: number;
+  totalAmount: number;
+  placedAt: string;
+  paidAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+}
