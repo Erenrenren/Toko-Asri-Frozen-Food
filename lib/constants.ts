@@ -223,6 +223,12 @@ export const INTERACTION_STATUS_LABELS: Record<InteractionStatus, string> = {
   resolved: "Selesai",
 };
 
+export const CRM_NAV_ITEMS = [
+  { label: "Ringkasan", href: "/dashboard/crm", exact: true },
+  { label: "Pelanggan", href: "/dashboard/crm/customers", exact: false },
+  { label: "Pesanan", href: "/dashboard/crm/orders", exact: false },
+] as const;
+
 export const NAV_ITEMS = [
   {
     label: "Dashboard",
