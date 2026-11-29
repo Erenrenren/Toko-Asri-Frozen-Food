@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { badRequest, conflict, forbidden, notFound } from "@/lib/api/errors";
 import { ORDER_SHIPPING_RULES, ORDER_STATUS_LABELS } from "@/lib/constants";
 import { prisma } from "@/lib/db/prisma";
+import { recordOrderSale, voidOrderSale } from "@/lib/services/orders/order-ledger";
 import {
   deductOrderStock,
   restoreOrderStock,
@@ -296,7 +297,9 @@ export async function checkoutOrder(
  *   completed, cancelled → (akhir)
  *
  * - Setiap perubahan ditulis ke OrderStatusHistory (dari, ke, catatan, pelaku).
- * - Pembatalan wajib beralasan, mengisi cancelledAt/cancelReason, dan mengembalikan stok.
+ * - Pembatalan wajib beralasan, mengisi cancelledAt/cancelReason, mengembalikan stok,
+ *   dan membatalkan (void) jurnal pemasukan bila pesanan sudah sempat dibayar.
+ * - `paid`/`completed` mencatat pemasukan ke jurnal ERP tanpa duplikasi (order-ledger.ts).
  * - Hak akses: staff/admin untuk semua transisi; customer hanya boleh membatalkan
  *   pesanan miliknya yang masih `pending_payment`.
  * - Perubahan memakai optimistic check pada status asal sehingga dua permintaan
@@ -362,6 +365,13 @@ export async function updateOrderStatus(
 
       if (to === "cancelled") {
         await restoreOrderStock(tx, order, actor);
+        await voidOrderSale(tx, order.number);
+      }
+
+      // Jurnal pemasukan dibuat saat dibayar; `completed` hanya memastikannya ada
+      // (idempoten, tidak pernah menggandakan).
+      if (to === "paid" || to === "completed") {
+        await recordOrderSale(tx, order.id, actor, now);
       }
 
       const updated = await tx.order.findUniqueOrThrow({

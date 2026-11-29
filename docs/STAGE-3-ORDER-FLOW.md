@@ -70,3 +70,25 @@ completed, cancelled → (status akhir)
   **miliknya sendiri** yang masih `pending_payment`; pesanan orang lain terlihat sebagai 404.
 - Perubahan memakai pengecekan status asal (optimistic), jadi dua permintaan bersamaan tidak
   bisa memproses transisi yang sama dua kali (yang kedua ditolak 409).
+
+## 4. Sinkronisasi ke jurnal ERP
+
+Implementasi: `lib/services/orders/order-ledger.ts`, dipanggil dari `updateOrderStatus`.
+
+| Status baru | Jurnal (`FinancialTransaction`) |
+| --- | --- |
+| `paid` | dibuat: `income` / `sales`, `amount` = `totalAmount`, `customerId`, `externalRef` = nomor pesanan |
+| `completed` | memastikan ada (tidak membuat baru bila sudah ada) |
+| `cancelled` | baris pesanan itu ditandai `void` (tidak dihapus) |
+
+- **Tanpa duplikasi:** sebelum membuat, dicari baris `externalRef = nomor pesanan` (`income`,
+  `sales`). Bila ada, tidak dibuat lagi.
+- `source` = `manual` (mengikuti `docs/HANDOFF-STAGE-3.md`; `externalRef` yang menandai asalnya).
+  Tahap 4 **tidak boleh** membuat jurnal penjualan kedua untuk pesanan yang sama: cukup memanggil
+  `updateOrderStatus(..., "paid")`.
+- Satu baris per pesanan. Agar HPP dashboard Tahap 1 benar (`quantity × unitCost`), baris ini
+  memakai `quantity` = total unit dan `unitCost` = HPP rata-rata tertimbang (dibulatkan; selisih
+  maksimal beberapa rupiah per pesanan). Karena tidak ada `productId`, pesanan tidak muncul di
+  "produk terlaris" dashboard.
+- Pembatalan pesanan berbayar hanya mem-void jurnal; pengembalian dana ke pelanggan menjadi
+  urusan modul pembayaran (Tahap 4).
