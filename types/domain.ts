@@ -521,3 +521,47 @@ export interface CustomerInteractionDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// ============================================================
+// Overview CRM (Tahap 3)
+// ============================================================
+
+export interface CrmTopCustomerDTO {
+  id: string;
+  name: string;
+  email: string;
+  customerType: CustomerType;
+  segment: CustomerSegment;
+  totalOrders: number;
+  totalSpent: number; // Rupiah
+  lastOrderAt: string | null;
+}
+
+export interface CrmOverviewDTO {
+  customers: CustomerSegmentSummaryDTO & {
+    /** Akun pelanggan yang dibuat dalam 30 hari terakhir. */
+    newLast30Days: number;
+    /** Pelanggan dengan ≥ 1 pesanan sah. */
+    buyers: number;
+    /** Pelanggan dengan ≥ 2 pesanan sah. */
+    repeatBuyers: number;
+    /** repeatBuyers / buyers dalam persen (0–100, dibulatkan). */
+    repeatRate: number;
+  };
+  orders: {
+    total: number;
+    byStatus: Record<OrderStatus, number>;
+    /** Nilai pesanan sah (paid/processing/completed) bulan berjalan. */
+    revenueThisMonth: number;
+    /** Rata-rata nilai pesanan sah sepanjang waktu (Rupiah, dibulatkan). */
+    averageOrderValue: number;
+  };
+  interactions: {
+    open: number;
+    inProgress: number;
+    /** Belum selesai dan jadwal follow-up sudah lewat/hari ini. */
+    followUpDue: number;
+  };
+  topCustomers: CrmTopCustomerDTO[];
+  generatedAt: string;
+}
