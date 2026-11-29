@@ -1,11 +1,18 @@
 import { Prisma } from "@prisma/client";
 
-import { badRequest, forbidden, notFound } from "@/lib/api/errors";
-import { ORDER_SHIPPING_RULES } from "@/lib/constants";
+import { badRequest, conflict, forbidden, notFound } from "@/lib/api/errors";
+import { ORDER_SHIPPING_RULES, ORDER_STATUS_LABELS } from "@/lib/constants";
 import { prisma } from "@/lib/db/prisma";
-import { deductOrderStock } from "@/lib/services/orders/order-stock";
+import {
+  deductOrderStock,
+  restoreOrderStock,
+} from "@/lib/services/orders/order-stock";
 import { generateDocumentNumber } from "@/lib/services/scm/scm.utils";
-import type { OrderCreateInput } from "@/lib/validators/crm";
+import {
+  isValidOrderTransition,
+  type OrderCreateInput,
+  type OrderStatusUpdateInput,
+} from "@/lib/validators/crm";
 import type {
   CustomerType,
   OrderDTO,
@@ -271,6 +278,97 @@ export async function checkoutOrder(
       await deductOrderStock(tx, order, actor);
 
       return mapOrder(order);
+    },
+    { timeout: 15_000 },
+  );
+}
+
+// ============================================================
+// Transisi status
+// ============================================================
+
+/**
+ * Ubah status pesanan mengikuti `ORDER_STATUS_TRANSITIONS`:
+ *
+ *   pending_payment → paid | cancelled
+ *   paid            → processing | cancelled
+ *   processing      → completed | cancelled
+ *   completed, cancelled → (akhir)
+ *
+ * - Setiap perubahan ditulis ke OrderStatusHistory (dari, ke, catatan, pelaku).
+ * - Pembatalan wajib beralasan, mengisi cancelledAt/cancelReason, dan mengembalikan stok.
+ * - Hak akses: staff/admin untuk semua transisi; customer hanya boleh membatalkan
+ *   pesanan miliknya yang masih `pending_payment`.
+ * - Perubahan memakai optimistic check pada status asal sehingga dua permintaan
+ *   bersamaan tidak dapat memproses transisi yang sama dua kali.
+ */
+export async function updateOrderStatus(
+  id: string,
+  input: OrderStatusUpdateInput,
+  actor: OrderActor,
+): Promise<OrderDTO> {
+  const isCustomer = actor.role === "customer";
+
+  return prisma.$transaction(
+    async (tx) => {
+      const order = await tx.order.findFirst({
+        where: { id, ...(isCustomer ? { customerId: actor.id } : {}) },
+        include: { items: { select: { productId: true, quantity: true } } },
+      });
+      if (!order) throw notFound("Pesanan tidak ditemukan.");
+
+      const from = order.status as OrderStatus;
+      const to = input.status;
+
+      if (isCustomer && !(to === "cancelled" && from === "pending_payment")) {
+        throw forbidden(
+          "Anda hanya dapat membatalkan pesanan yang belum dibayar. Hubungi toko untuk perubahan lain.",
+        );
+      }
+      if (!isValidOrderTransition(from, to)) {
+        throw conflict(
+          `Pesanan berstatus "${ORDER_STATUS_LABELS[from]}" tidak dapat diubah menjadi "${ORDER_STATUS_LABELS[to]}".`,
+        );
+      }
+
+      const note = input.note?.trim() || null;
+      if (to === "cancelled" && !note) {
+        throw badRequest("Alasan pembatalan wajib diisi.");
+      }
+
+      const now = new Date();
+      const claimed = await tx.order.updateMany({
+        where: { id: order.id, status: from },
+        data: {
+          status: to,
+          ...(to === "paid" ? { paidAt: now } : {}),
+          ...(to === "completed" ? { completedAt: now } : {}),
+          ...(to === "cancelled" ? { cancelledAt: now, cancelReason: note } : {}),
+        },
+      });
+      if (claimed.count === 0) {
+        throw conflict("Status pesanan baru saja berubah. Muat ulang lalu coba lagi.");
+      }
+
+      await tx.orderStatusHistory.create({
+        data: {
+          orderId: order.id,
+          fromStatus: from,
+          toStatus: to,
+          note,
+          changedById: actor.id,
+        },
+      });
+
+      if (to === "cancelled") {
+        await restoreOrderStock(tx, order, actor);
+      }
+
+      const updated = await tx.order.findUniqueOrThrow({
+        where: { id: order.id },
+        include: orderInclude,
+      });
+      return mapOrder(updated);
     },
     { timeout: 15_000 },
   );

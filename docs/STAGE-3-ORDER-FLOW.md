@@ -48,3 +48,25 @@ seed).
 Stok yang dikembalikan masuk ke total stok produk **tanpa membuat batch**, jadi batch asal
 tidak dipulihkan. Selisih ini sudah ditoleransi FIFO Tahap 2 (stok produk tetap sumber
 kebenaran), tetapi laporan batch & expiry tidak ikut bertambah.
+
+## 3. Transisi status & riwayat
+
+`updateOrderStatus(id, { status, note }, actor)`:
+
+```text
+pending_payment → paid | cancelled
+paid            → processing | cancelled
+processing      → completed | cancelled
+completed, cancelled → (status akhir)
+```
+
+- Aturan sumber tunggal: `ORDER_STATUS_TRANSITIONS` (`lib/constants.ts`). Transisi tidak sah →
+  `409 CONFLICT`.
+- Setiap perubahan menulis satu baris `OrderStatusHistory` (dari, ke, catatan, pelaku) di
+  transaksi yang sama. Riwayat awal (`null → pending_payment`) ditulis saat checkout.
+- Pembatalan wajib beralasan (`cancelReason`), mengisi `cancelledAt`, dan mengembalikan stok.
+- `paid` mengisi `paidAt`, `completed` mengisi `completedAt`.
+- Hak akses: staff/admin untuk semua transisi. Customer hanya boleh membatalkan pesanan
+  **miliknya sendiri** yang masih `pending_payment`; pesanan orang lain terlihat sebagai 404.
+- Perubahan memakai pengecekan status asal (optimistic), jadi dua permintaan bersamaan tidak
+  bisa memproses transisi yang sama dua kali (yang kedua ditolak 409).
