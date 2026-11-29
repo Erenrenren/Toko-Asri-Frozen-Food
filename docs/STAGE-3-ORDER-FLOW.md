@@ -92,3 +92,15 @@ Implementasi: `lib/services/orders/order-ledger.ts`, dipanggil dari `updateOrder
   "produk terlaris" dashboard.
 - Pembatalan pesanan berbayar hanya mem-void jurnal; pengembalian dana ke pelanggan menjadi
   urusan modul pembayaran (Tahap 4).
+
+## 5. Titik sambung pembayaran (Tahap 4)
+
+`lib/services/payments/payment.hook.ts` hanya berisi kontrak: `createPaymentIntent` dan
+`handlePaymentCallback`, plus `registerPaymentHook(hook)` untuk memasang provider. Bawaan Tahap 3
+**gagal tertutup** (melempar error, tidak pernah mengubah pesanan) supaya webhook tanpa
+verifikasi tidak bisa menandai pesanan lunas.
+
+Yang harus dilakukan implementasi Tahap 4 ada di komentar header file itu. Ringkasnya:
+verifikasi tanda tangan provider lebih dulu, cocokkan nominal, idempoten terhadap callback
+ulang, lalu ubah status lewat `updateOrderStatus` (`paid`; `cancelled` untuk gagal/kedaluwarsa)
+dengan akun sistem yang nyata. Jurnal ERP dan pengembalian stok sudah ditangani di sana.
