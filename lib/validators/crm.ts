@@ -116,8 +116,10 @@ export const orderCreateSchema = z
   .object({
     customerId: idSchema("Pelanggan"),
     addressId: z.preprocess(emptyToNull, z.string().trim().nullable().optional()),
-    shippingCost: integer("Biaya kirim", 0).default(0),
-    discountAmount: integer("Diskon", 0).default(0),
+    // Opsional & hanya boleh diisi staff/admin; bila kosong dihitung server
+    // (ongkir otomatis, tanpa diskon).
+    shippingCost: integer("Biaya kirim", 0).optional(),
+    discountAmount: integer("Diskon", 0).optional(),
     notes: optionalText(500, "Catatan"),
     items: z
       .array(orderItemInputSchema)

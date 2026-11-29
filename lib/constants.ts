@@ -199,6 +199,16 @@ export const CUSTOMER_SEGMENT_RULES = {
   repeatMinOrders: 2,
 } as const;
 
+/**
+ * Ongkir sederhana: tarif flat per pesanan, gratis bila subtotal mencapai batas
+ * atau pelanggan bertipe tertentu (mis. reseller). Dihitung di server.
+ */
+export const ORDER_SHIPPING_RULES = {
+  flatFee: 10_000,
+  freeShippingMinSubtotal: 150_000,
+  freeShippingCustomerTypes: ["reseller"] as readonly CustomerType[],
+} as const;
+
 export const INTERACTION_TYPE_LABELS: Record<InteractionType, string> = {
   complaint: "Keluhan",
   follow_up: "Tindak lanjut",
