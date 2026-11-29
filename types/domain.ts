@@ -583,3 +583,44 @@ export interface OrderListItemDTO {
   completedAt: string | null;
   cancelledAt: string | null;
 }
+
+// ============================================================
+// Katalog portal & status pembayaran (Tahap 3, disambung Tahap 4)
+// ============================================================
+
+export type CatalogAvailability = "in_stock" | "low_stock" | "out_of_stock";
+
+export interface CatalogProductDTO {
+  id: string;
+  sku: string;
+  name: string;
+  category: ProductCategory;
+  description: string | null;
+  storageTemperature: number | null;
+  shelfLifeDays: number | null;
+  sellPrice: number; // Rupiah
+  unit: ProductUnit;
+  packSize: number | null;
+  /** Jumlah yang bisa dipesan saat ini (= stok tercatat, minimal 0). */
+  availableQty: number;
+  availability: CatalogAvailability;
+}
+
+/**
+ * Status pembayaran yang diturunkan dari status pesanan.
+ * Tahap 4 boleh menambah detail provider, tetapi tidak mengubah arti nilai ini.
+ */
+export type PaymentState = "unpaid" | "paid" | "cancelled";
+
+export interface OrderPaymentStatusDTO {
+  orderId: string;
+  orderNumber: string;
+  orderStatus: OrderStatus;
+  paymentState: PaymentState;
+  amount: number; // Rupiah = Order.totalAmount
+  paidAt: string | null;
+  /** false sampai Tahap 4 mendaftarkan payment hook. */
+  gatewayConfigured: boolean;
+  /** Halaman pembayaran provider; selalu null di Tahap 3. */
+  paymentUrl: string | null;
+}
