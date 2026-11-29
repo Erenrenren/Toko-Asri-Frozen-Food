@@ -397,162 +397,172 @@ const ALLOWED_OUT_REASONS: StockMovementReason[] = [
   "return",
 ];
 
-export async function createStockMovement(
+/**
+ * Versi `createStockMovement` yang berjalan di dalam transaksi milik pemanggil.
+ * Dipakai modul lain (mis. pesanan) agar mutasi stok dan datanya bisa atomik.
+ * Aturan stok (FIFO, tolak stok negatif, audit StockMovement) sama persis.
+ */
+export async function createStockMovementInTx(
+  tx: Prisma.TransactionClient,
   input: StockMovementCreateInput,
   actor: { id: string; role: string },
 ): Promise<StockMovementDTO> {
   const occurredAt = parseDateInput(input.occurredAt, new Date()) ?? new Date();
 
-  return prisma.$transaction(
-    async (tx) => {
-      const product = await tx.product.findUnique({
-        where: { id: input.productId },
+  const product = await tx.product.findUnique({
+    where: { id: input.productId },
+    select: {
+      id: true,
+      name: true,
+      unit: true,
+      stockQty: true,
+      costPrice: true,
+      isActive: true,
+    },
+  });
+  if (!product) {
+    throw notFound("Produk tidak ditemukan.");
+  }
+  if (!product.isActive) {
+    throw badRequest("Produk nonaktif tidak dapat dimutasi stoknya.");
+  }
+
+  let reason: StockMovementReason;
+  let delta: number;
+
+  if (input.type === "in") {
+    reason = input.reason ?? "manual_in";
+    if (!ALLOWED_IN_REASONS.includes(reason)) {
+      throw badRequest("Alasan barang masuk tidak sesuai untuk mutasi manual.");
+    }
+    delta = Math.abs(input.quantity);
+  } else if (input.type === "out") {
+    reason = input.reason ?? "manual_out";
+    if (!ALLOWED_OUT_REASONS.includes(reason)) {
+      throw badRequest("Alasan barang keluar tidak sesuai.");
+    }
+    delta = -Math.abs(input.quantity);
+  } else {
+    reason = "adjustment";
+    delta = input.quantity;
+  }
+
+  const stockBefore = product.stockQty;
+  const stockAfter = stockBefore + delta;
+  if (stockAfter < 0) {
+    throw badRequest(
+      `Stok ${product.name} tidak mencukupi. Stok saat ini ${stockBefore}.`,
+    );
+  }
+
+  let batchId: string | null = null;
+  let batchNote: string | null = null;
+
+  if (delta > 0 && input.batchNumber) {
+    const existingBatch = await tx.productBatch.findUnique({
+      where: {
+        productId_batchNumber: {
+          productId: product.id,
+          batchNumber: input.batchNumber,
+        },
+      },
+      select: { id: true },
+    });
+    if (existingBatch) {
+      throw badRequest(
+        `Batch ${input.batchNumber} sudah ada untuk produk ini. Gunakan nomor batch lain.`,
+      );
+    }
+
+    const batch = await tx.productBatch.create({
+      data: {
+        batchNumber: input.batchNumber,
+        productId: product.id,
+        productionDate: parseDateInput(input.productionDate),
+        expiryDate: parseDateInput(input.expiryDate),
+        receivedQty: delta,
+        remainingQty: delta,
+        unitCost: input.unitCost ?? product.costPrice,
+        status: "active",
+      },
+    });
+    batchId = batch.id;
+  }
+
+  if (delta < 0) {
+    const qty = Math.abs(delta);
+    if (input.batchId) {
+      const batch = await tx.productBatch.findUnique({
+        where: { id: input.batchId },
         select: {
           id: true,
-          name: true,
-          unit: true,
-          stockQty: true,
-          costPrice: true,
-          isActive: true,
+          productId: true,
+          batchNumber: true,
+          remainingQty: true,
         },
       });
-      if (!product) {
-        throw notFound("Produk tidak ditemukan.");
+      if (!batch || batch.productId !== product.id) {
+        throw badRequest("Batch yang dipilih tidak sesuai dengan produk.");
       }
-      if (!product.isActive) {
-        throw badRequest("Produk nonaktif tidak dapat dimutasi stoknya.");
-      }
-
-      let reason: StockMovementReason;
-      let delta: number;
-
-      if (input.type === "in") {
-        reason = input.reason ?? "manual_in";
-        if (!ALLOWED_IN_REASONS.includes(reason)) {
-          throw badRequest("Alasan barang masuk tidak sesuai untuk mutasi manual.");
-        }
-        delta = Math.abs(input.quantity);
-      } else if (input.type === "out") {
-        reason = input.reason ?? "manual_out";
-        if (!ALLOWED_OUT_REASONS.includes(reason)) {
-          throw badRequest("Alasan barang keluar tidak sesuai.");
-        }
-        delta = -Math.abs(input.quantity);
-      } else {
-        reason = "adjustment";
-        delta = input.quantity;
-      }
-
-      const stockBefore = product.stockQty;
-      const stockAfter = stockBefore + delta;
-      if (stockAfter < 0) {
+      if (batch.remainingQty < qty) {
         throw badRequest(
-          `Stok ${product.name} tidak mencukupi. Stok saat ini ${stockBefore}.`,
+          `Sisa batch ${batch.batchNumber} hanya ${batch.remainingQty}, tidak cukup untuk keluar ${qty}.`,
         );
       }
-
-      let batchId: string | null = null;
-      let batchNote: string | null = null;
-
-      if (delta > 0 && input.batchNumber) {
-        const existingBatch = await tx.productBatch.findUnique({
-          where: {
-            productId_batchNumber: {
-              productId: product.id,
-              batchNumber: input.batchNumber,
-            },
-          },
-          select: { id: true },
-        });
-        if (existingBatch) {
-          throw badRequest(
-            `Batch ${input.batchNumber} sudah ada untuk produk ini. Gunakan nomor batch lain.`,
-          );
-        }
-
-        const batch = await tx.productBatch.create({
-          data: {
-            batchNumber: input.batchNumber,
-            productId: product.id,
-            productionDate: parseDateInput(input.productionDate),
-            expiryDate: parseDateInput(input.expiryDate),
-            receivedQty: delta,
-            remainingQty: delta,
-            unitCost: input.unitCost ?? product.costPrice,
-            status: "active",
-          },
-        });
-        batchId = batch.id;
-      }
-
-      if (delta < 0) {
-        const qty = Math.abs(delta);
-        if (input.batchId) {
-          const batch = await tx.productBatch.findUnique({
-            where: { id: input.batchId },
-            select: {
-              id: true,
-              productId: true,
-              batchNumber: true,
-              remainingQty: true,
-            },
-          });
-          if (!batch || batch.productId !== product.id) {
-            throw badRequest("Batch yang dipilih tidak sesuai dengan produk.");
-          }
-          if (batch.remainingQty < qty) {
-            throw badRequest(
-              `Sisa batch ${batch.batchNumber} hanya ${batch.remainingQty}, tidak cukup untuk keluar ${qty}.`,
-            );
-          }
-          const nextRemaining = batch.remainingQty - qty;
-          await tx.productBatch.update({
-            where: { id: batch.id },
-            data: {
-              remainingQty: nextRemaining,
-              status: nextRemaining <= 0 ? "depleted" : "active",
-            },
-          });
-          batchId = batch.id;
-        } else {
-          const consumed = await consumeBatchesFifo(tx, product.id, qty);
-          if (consumed.length === 1) {
-            batchId = consumed[0].batchId;
-          } else if (consumed.length > 1) {
-            batchNote = `FIFO ${consumed.length} batch: ${consumed
-              .map((item) => `${item.batchNumber} (${item.quantity})`)
-              .join(", ")}`;
-          }
-        }
-      }
-
-      await tx.product.update({
-        where: { id: product.id },
-        data: { stockQty: stockAfter },
-      });
-
-      const movement = await tx.stockMovement.create({
+      const nextRemaining = batch.remainingQty - qty;
+      await tx.productBatch.update({
+        where: { id: batch.id },
         data: {
-          reference: generateDocumentNumber("MOV", occurredAt),
-          productId: product.id,
-          type: input.type,
-          reason,
-          quantity: delta,
-          stockBefore,
-          stockAfter,
-          unitCost: input.unitCost ?? (delta > 0 ? product.costPrice : null),
-          batchId,
-          note: [input.note, batchNote].filter(Boolean).join(" · ") || null,
-          occurredAt,
-          createdById: actor.id,
+          remainingQty: nextRemaining,
+          status: nextRemaining <= 0 ? "depleted" : "active",
         },
-        include: stockMovementInclude,
       });
+      batchId = batch.id;
+    } else {
+      const consumed = await consumeBatchesFifo(tx, product.id, qty);
+      if (consumed.length === 1) {
+        batchId = consumed[0].batchId;
+      } else if (consumed.length > 1) {
+        batchNote = `FIFO ${consumed.length} batch: ${consumed
+          .map((item) => `${item.batchNumber} (${item.quantity})`)
+          .join(", ")}`;
+      }
+    }
+  }
 
-      return mapStockMovement(movement);
+  await tx.product.update({
+    where: { id: product.id },
+    data: { stockQty: stockAfter },
+  });
+
+  const movement = await tx.stockMovement.create({
+    data: {
+      reference: generateDocumentNumber("MOV", occurredAt),
+      productId: product.id,
+      type: input.type,
+      reason,
+      quantity: delta,
+      stockBefore,
+      stockAfter,
+      unitCost: input.unitCost ?? (delta > 0 ? product.costPrice : null),
+      batchId,
+      note: [input.note, batchNote].filter(Boolean).join(" · ") || null,
+      occurredAt,
+      createdById: actor.id,
     },
-    { timeout: 15_000 },
-  );
+    include: stockMovementInclude,
+  });
+
+  return mapStockMovement(movement);
+}
+
+export async function createStockMovement(
+  input: StockMovementCreateInput,
+  actor: { id: string; role: string },
+): Promise<StockMovementDTO> {
+  return prisma.$transaction((tx) => createStockMovementInTx(tx, input, actor), {
+    timeout: 15_000,
+  });
 }
 
 export function batchStatusOf(batch: {

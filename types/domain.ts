@@ -380,6 +380,15 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
+export const CUSTOMER_SEGMENTS = [
+  "baru",
+  "aktif",
+  "repeat_buyer",
+  "dormant",
+  "vip",
+] as const;
+export type CustomerSegment = (typeof CUSTOMER_SEGMENTS)[number];
+
 export const INTERACTION_TYPES = [
   "complaint",
   "follow_up",
@@ -408,10 +417,14 @@ export interface CustomerAddressDTO {
 }
 
 export interface CustomerStatsDTO {
+  /** Pesanan sah (paid/processing/completed); pesanan batal & belum bayar tidak dihitung. */
   totalOrders: number;
   completedOrders: number;
-  totalSpent: number; // Rupiah, dari pesanan paid/processing/completed
+  totalSpent: number; // Rupiah, jumlah totalAmount pesanan sah
+  firstOrderAt: string | null;
   lastOrderAt: string | null;
+  /** Jumlah jurnal pemasukan (FinancialTransaction posted) yang terhubung ke pelanggan. */
+  transactionCount: number;
 }
 
 export interface CustomerDTO {
@@ -422,12 +435,31 @@ export interface CustomerDTO {
   phone: string | null;
   isActive: boolean;
   customerType: CustomerType;
+  segment: CustomerSegment; // dihitung otomatis dari frekuensi & nilai belanja
   preferenceNotes: string | null;
   primaryAddress: CustomerAddressDTO | null;
   addresses: CustomerAddressDTO[];
   stats: CustomerStatsDTO;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CustomerSegmentSummaryDTO {
+  total: number;
+  segments: Record<CustomerSegment, number>;
+}
+
+export interface CustomerOrderSummaryDTO {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  totalAmount: number;
+  itemCount: number;
+  placedAt: string;
+}
+
+export interface CustomerDetailDTO extends CustomerDTO {
+  recentOrders: CustomerOrderSummaryDTO[];
 }
 
 export interface OrderItemDTO {

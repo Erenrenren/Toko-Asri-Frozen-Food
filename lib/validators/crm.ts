@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { ORDER_STATUS_TRANSITIONS } from "@/lib/constants";
 import {
+  CUSTOMER_SEGMENTS,
   CUSTOMER_TYPES,
   INTERACTION_STATUSES,
   INTERACTION_TYPES,
@@ -94,6 +95,7 @@ export const customerAddressUpdateSchema = z.object(customerAddressBaseFields).p
 
 export const customerQuerySchema = z.object({
   type: z.enum(CUSTOMER_TYPES).optional(),
+  segment: z.enum(CUSTOMER_SEGMENTS).optional(),
   isActive: z.enum(["true", "false"]).optional(),
 });
 
@@ -114,8 +116,10 @@ export const orderCreateSchema = z
   .object({
     customerId: idSchema("Pelanggan"),
     addressId: z.preprocess(emptyToNull, z.string().trim().nullable().optional()),
-    shippingCost: integer("Biaya kirim", 0).default(0),
-    discountAmount: integer("Diskon", 0).default(0),
+    // Opsional & hanya boleh diisi staff/admin; bila kosong dihitung server
+    // (ongkir otomatis, tanpa diskon).
+    shippingCost: integer("Biaya kirim", 0).optional(),
+    discountAmount: integer("Diskon", 0).optional(),
     notes: optionalText(500, "Catatan"),
     items: z
       .array(orderItemInputSchema)
