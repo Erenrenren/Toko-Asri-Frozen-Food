@@ -71,18 +71,18 @@ export default async function PortalPage({
               </span>
             </div>
             <h2 className="mt-2 text-2xl font-bold tracking-tight text-white">
-              Pesanan online & pembayaran segera hadir.
+              Sekarang bisa pesan langsung dari portal.
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Saat ini Anda dapat melihat katalog dan harga. Fitur keranjang,
-              pesanan, loyalty, dan payment gateway akan aktif pada Tahap 3–4.
+              Masukkan produk ke keranjang, buat pesanan, lalu pantau statusnya
+              di menu Pesanan saya. Pembayaran online hadir pada Tahap 4.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-2 text-center sm:shrink-0">
             <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <ShoppingBag className="mx-auto h-4 w-4 text-brand-300" />
               <p className="mt-1.5 text-[10px] text-slate-400">Pesanan</p>
-              <p className="text-xs font-semibold text-white">Tahap 4</p>
+              <p className="text-xs font-semibold text-white">Aktif</p>
             </div>
             <div className="rounded-xl border border-white/10 bg-white/5 px-4 py-3">
               <CreditCard className="mx-auto h-4 w-4 text-brand-300" />
@@ -200,14 +200,12 @@ export default async function PortalPage({
                       </span>
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    disabled
-                    className="inline-flex h-9 cursor-not-allowed items-center gap-1.5 rounded-xl bg-slate-100 px-3 text-xs font-semibold text-slate-400"
-                    title="Pemesanan online tersedia pada Tahap 4"
+                  <Link
+                    href="/portal/catalog"
+                    className={buttonClasses({ size: "sm" })}
                   >
                     Pesan <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
+                  </Link>
                 </div>
               </div>
             </article>
@@ -216,9 +214,9 @@ export default async function PortalPage({
       )}
 
       <Alert tone="info" title="Catatan untuk pelanggan">
-        Harga dan ketersediaan dapat berubah. Untuk pemesanan saat ini, silakan
-        hubungi admin Toko Asri Frozen Food. Fitur pemesanan mandiri akan hadir
-        pada tahap pengembangan berikutnya.
+        Harga dan ketersediaan dapat berubah. Pesanan dibuat lewat menu Belanja;
+        setelah pesanan dibuat, admin Toko Asri akan mengonfirmasi pembayaran
+        dan pengiriman.
       </Alert>
     </div>
   );
