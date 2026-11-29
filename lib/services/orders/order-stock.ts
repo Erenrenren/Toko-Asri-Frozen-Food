@@ -67,9 +67,10 @@ export async function deductOrderStock(
  * stok (mis. data seed): jumlah yang dikembalikan dihitung dari mutasi nyata,
  * yaitu stok keluar atas pesanan ini dikurangi yang sudah dikembalikan.
  *
- * Catatan: stok kembali sebagai mutasi `in`/`return` pada total stok produk tanpa
- * membuat batch baru, sehingga batch asal tidak dipulihkan. Selisih ini sudah
- * ditoleransi FIFO Tahap 2 (stok produk tetap sumber kebenaran).
+ * Stok kembali sebagai mutasi `in`/`return` lewat service SCM, lalu sisa
+ * (`remainingQty`) BATCH ASAL dipulihkan sesuai alokasi FIFO saat penjualan
+ * (lihat restoreConsumedBatches). Dengan begitu total stok produk dan total sisa
+ * batch tetap sama, dan pelacakan kedaluwarsa cold-chain tetap akurat.
  */
 export async function restoreOrderStock(
   tx: Tx,
@@ -82,7 +83,14 @@ export async function restoreOrderStock(
       reason: { in: ["sale", "return"] },
       note: { contains: order.number },
     },
-    select: { productId: true, type: true, reason: true, quantity: true, note: true },
+    select: {
+      productId: true,
+      type: true,
+      reason: true,
+      quantity: true,
+      note: true,
+      batchId: true,
+    },
   });
 
   for (const item of order.items) {
@@ -108,5 +116,79 @@ export async function restoreOrderStock(
       },
       actor,
     );
+
+    const saleMovements = own.filter(
+      (m) => m.type === "out" && noteMatches(m.note, saleNote(order.number)),
+    );
+    await restoreConsumedBatches(tx, item.productId, saleMovements, toRestore);
+  }
+}
+
+// ------------------------------------------------------------
+// Pemulihan batch
+// ------------------------------------------------------------
+
+/**
+ * Format catatan FIFO dari service SCM saat satu mutasi keluar memakan lebih dari
+ * satu batch: "... · FIFO 2 batch: BATCH-A (3), BATCH-B (2)". Bila hanya satu
+ * batch, mutasi menyimpan `batchId` langsung.
+ */
+const FIFO_NOTE = /FIFO \d+ batch: (.+)$/;
+const FIFO_ENTRY = /^(.+) \((\d+)\)$/;
+
+function parseFifoAllocations(note: string | null): Array<{ batchNumber: string; quantity: number }> {
+  const match = note?.match(FIFO_NOTE);
+  if (!match) return [];
+  return match[1].split(", ").flatMap((entry) => {
+    const parsed = entry.trim().match(FIFO_ENTRY);
+    return parsed ? [{ batchNumber: parsed[1], quantity: Number(parsed[2]) }] : [];
+  });
+}
+
+/**
+ * Kembalikan `remainingQty` ke batch yang dulu dipakai penjualan pesanan ini,
+ * maksimal sebanyak `quantity`. Batch yang sempat habis (`depleted`) aktif lagi;
+ * batch yang sudah dimusnahkan/kedaluwarsa (status lain) tidak disentuh.
+ * Setiap batch dibatasi kapasitasnya (receivedQty) sehingga tidak bisa melebihi
+ * jumlah yang diterima. Sisa yang tidak punya batch asal tetap hanya menambah
+ * stok produk, sama seperti perilaku FIFO Tahap 2.
+ */
+async function restoreConsumedBatches(
+  tx: Tx,
+  productId: string,
+  saleMovements: Array<{ quantity: number; note: string | null; batchId: string | null }>,
+  quantity: number,
+): Promise<void> {
+  const allocations: Array<{ batchId?: string; batchNumber?: string; quantity: number }> = [];
+  for (const movement of saleMovements) {
+    if (movement.batchId) {
+      allocations.push({ batchId: movement.batchId, quantity: Math.abs(movement.quantity) });
+    } else {
+      allocations.push(...parseFifoAllocations(movement.note));
+    }
+  }
+
+  let remaining = quantity;
+  // Kembalikan dari alokasi terakhir dulu (kebalikan urutan FIFO).
+  for (const allocation of allocations.reverse()) {
+    if (remaining <= 0) break;
+
+    const batch = await tx.productBatch.findFirst({
+      where: allocation.batchId
+        ? { id: allocation.batchId, productId }
+        : { productId, batchNumber: allocation.batchNumber },
+      select: { id: true, receivedQty: true, remainingQty: true, status: true },
+    });
+    if (!batch || !["active", "depleted"].includes(batch.status)) continue;
+
+    const capacity = Math.max(batch.receivedQty - batch.remainingQty, 0);
+    const give = Math.min(allocation.quantity, remaining, capacity);
+    if (give <= 0) continue;
+
+    await tx.productBatch.update({
+      where: { id: batch.id },
+      data: { remainingQty: batch.remainingQty + give, status: "active" },
+    });
+    remaining -= give;
   }
 }
