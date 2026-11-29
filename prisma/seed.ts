@@ -649,10 +649,420 @@ async function main() {
     ],
   });
 
+  // ============================================================
+  // TAHAP 3 — CRM & PEMESANAN (data demo, prefix SEED-)
+  // ============================================================
+
+  type SeedOrderStatus =
+    | "pending_payment"
+    | "paid"
+    | "processing"
+    | "completed"
+    | "cancelled";
+
+  const orderStatusFlow: Record<SeedOrderStatus, SeedOrderStatus[]> = {
+    pending_payment: ["pending_payment"],
+    paid: ["pending_payment", "paid"],
+    processing: ["pending_payment", "paid", "processing"],
+    completed: ["pending_payment", "paid", "processing", "completed"],
+    cancelled: ["pending_payment", "cancelled"],
+  };
+
+  // Bersihkan data CRM seed lama agar seed dapat dijalankan berulang.
+  const seedCustomerWhere = { email: { startsWith: "seed-" } };
+  await prisma.customerInteraction.deleteMany({
+    where: { customer: seedCustomerWhere },
+  });
+  await prisma.order.deleteMany({ where: { number: { startsWith: "SEED-ORD-" } } });
+  await prisma.financialTransaction.deleteMany({
+    where: { code: { startsWith: "SEED-ORDTX-" } },
+  });
+
+  const customerSeeds = [
+    {
+      key: "rina",
+      name: "Rina Hartati",
+      email: "seed-rina@tokosasri.id",
+      phone: "0812-3000-0001",
+      createdDaysAgo: 120,
+      customerType: "rumah_tangga",
+      preferenceNotes: "Suka nugget dan kentang goreng; kirim sore hari.",
+      addresses: [
+        {
+          label: "Rumah",
+          recipientName: "Rina Hartati",
+          phone: "0812-3000-0001",
+          addressLine: "Jl. Melati No. 12, RT 03/RW 05",
+          district: "Coblong",
+          city: "Bandung",
+          postalCode: "40132",
+          notes: "Rumah pagar hijau, titip ke satpam.",
+          isPrimary: true,
+        },
+      ],
+    },
+    {
+      key: "ela",
+      name: "Ela Marlina",
+      email: "seed-ela@tokosasri.id",
+      phone: "0812-3000-0002",
+      createdDaysAgo: 200,
+      customerType: "reseller",
+      preferenceNotes: "Reseller warung makan; beli dalam jumlah besar, minta harga grosir.",
+      addresses: [
+        {
+          label: "Warung",
+          recipientName: "Ela Marlina",
+          phone: "0812-3000-0002",
+          addressLine: "Pasar Baru Blok C No. 7",
+          district: "Andir",
+          city: "Bandung",
+          postalCode: "40181",
+          notes: "Bongkar muat pagi sebelum jam 08.00.",
+          isPrimary: true,
+        },
+        {
+          label: "Gudang",
+          recipientName: "Ujang (gudang Bu Ela)",
+          phone: "0812-3000-0012",
+          addressLine: "Jl. Industri Kecil No. 3",
+          district: "Bojongloa",
+          city: "Bandung",
+          postalCode: "40235",
+          notes: null,
+          isPrimary: false,
+        },
+      ],
+    },
+    {
+      key: "dedi",
+      name: "Dedi Kurniawan",
+      email: "seed-dedi@tokosasri.id",
+      phone: "0812-3000-0003",
+      createdDaysAgo: 90,
+      customerType: "rutin",
+      preferenceNotes: "Pesanan katering mingguan setiap Senin pagi.",
+      addresses: [
+        {
+          label: "Dapur Katering",
+          recipientName: "Dedi Kurniawan",
+          phone: "0812-3000-0003",
+          addressLine: "Jl. Cemara Raya No. 21",
+          district: "Cibeunying",
+          city: "Bandung",
+          postalCode: "40122",
+          notes: "Hubungi sebelum tiba.",
+          isPrimary: true,
+        },
+      ],
+    },
+    {
+      key: "maya",
+      name: "Maya Putri",
+      email: "seed-maya@tokosasri.id",
+      phone: "0812-3000-0004",
+      createdDaysAgo: 5,
+      customerType: "rumah_tangga",
+      preferenceNotes: "Pelanggan baru, tertarik dimsum.",
+      addresses: [
+        {
+          label: "Apartemen",
+          recipientName: "Maya Putri",
+          phone: "0812-3000-0004",
+          addressLine: "Apartemen Taman Sari Tower B Lt. 8 No. 805",
+          district: "Lengkong",
+          city: "Bandung",
+          postalCode: "40263",
+          notes: "Titip di resepsionis.",
+          isPrimary: true,
+        },
+      ],
+    },
+    {
+      key: "hendra",
+      name: "Hendra Gunawan",
+      email: "seed-hendra@tokosasri.id",
+      phone: "0812-3000-0005",
+      createdDaysAgo: 150,
+      customerType: "rumah_tangga",
+      preferenceNotes: "Lama tidak order; pernah komplain kemasan.",
+      addresses: [
+        {
+          label: "Rumah",
+          recipientName: "Hendra Gunawan",
+          phone: "0812-3000-0005",
+          addressLine: "Jl. Anggrek No. 8",
+          district: "Sukajadi",
+          city: "Bandung",
+          postalCode: "40162",
+          notes: null,
+          isPrimary: true,
+        },
+      ],
+    },
+  ] as const;
+
+  const seedCustomers: Record<
+    string,
+    {
+      user: { id: string };
+      address: { id: string; recipientName: string; phone: string; addressLine: string; city: string };
+    }
+  > = {};
+
+  const customerPassword = await bcrypt.hash("Customer123!", 10);
+  for (const spec of customerSeeds) {
+    const user = await prisma.user.upsert({
+      where: { email: spec.email },
+      update: { name: spec.name, phone: spec.phone, role: "customer", isActive: true },
+      create: {
+        name: spec.name,
+        email: spec.email,
+        phone: spec.phone,
+        passwordHash: customerPassword,
+        role: "customer",
+        createdAt: daysAgo(spec.createdDaysAgo),
+      },
+    });
+    const profile = await prisma.customerProfile.upsert({
+      where: { userId: user.id },
+      update: {
+        customerType: spec.customerType,
+        preferenceNotes: spec.preferenceNotes,
+      },
+      create: {
+        userId: user.id,
+        customerType: spec.customerType,
+        preferenceNotes: spec.preferenceNotes,
+      },
+    });
+    await prisma.customerAddress.deleteMany({
+      where: { customerProfileId: profile.id },
+    });
+    let primary: (typeof seedCustomers)[string]["address"] | null = null;
+    for (const address of spec.addresses) {
+      const created = await prisma.customerAddress.create({
+        data: { customerProfileId: profile.id, ...address },
+      });
+      if (address.isPrimary) primary = created;
+    }
+    if (!primary) throw new Error(`Alamat utama seed ${spec.key} tidak ditemukan.`);
+    seedCustomers[spec.key] = { user, address: primary };
+  }
+
+  const orderSeeds: Array<{
+    customer: string;
+    daysAgo: number;
+    status: SeedOrderStatus;
+    items: Array<{ sku: string; qty: number }>;
+    shippingCost: number;
+    discountAmount?: number;
+    notes?: string;
+    cancelReason?: string;
+  }> = [
+    // Ela (reseller) — pembeli besar, pesanan terbaru masih diproses
+    { customer: "ela", daysAgo: 50, status: "completed", shippingCost: 0, items: [{ sku: "NGT-001", qty: 20 }, { sku: "SGS-001", qty: 15 }] },
+    { customer: "ela", daysAgo: 30, status: "completed", shippingCost: 0, discountAmount: 20_000, items: [{ sku: "NGT-002", qty: 20 }, { sku: "DMS-001", qty: 15 }] },
+    { customer: "ela", daysAgo: 14, status: "completed", shippingCost: 0, items: [{ sku: "DGG-001", qty: 10 }, { sku: "KTG-001", qty: 20 }] },
+    { customer: "ela", daysAgo: 4, status: "processing", shippingCost: 0, notes: "Kirim ke gudang.", items: [{ sku: "NGT-001", qty: 20 }, { sku: "IKN-001", qty: 10 }] },
+    // Dedi (pesanan rutin mingguan)
+    { customer: "dedi", daysAgo: 28, status: "completed", shippingCost: 0, items: [{ sku: "NGT-001", qty: 4 }, { sku: "DMS-001", qty: 3 }] },
+    { customer: "dedi", daysAgo: 21, status: "completed", shippingCost: 0, items: [{ sku: "NGT-001", qty: 4 }, { sku: "DMS-001", qty: 3 }] },
+    { customer: "dedi", daysAgo: 14, status: "completed", shippingCost: 0, items: [{ sku: "NGT-001", qty: 4 }, { sku: "DMS-001", qty: 3 }] },
+    { customer: "dedi", daysAgo: 7, status: "completed", shippingCost: 0, items: [{ sku: "NGT-001", qty: 4 }, { sku: "DMS-001", qty: 3 }] },
+    { customer: "dedi", daysAgo: 1, status: "paid", shippingCost: 0, notes: "Pesanan rutin mingguan.", items: [{ sku: "NGT-001", qty: 4 }, { sku: "DMS-001", qty: 3 }] },
+    // Rina (rumah tangga) — satu pesanan selesai, satu dibatalkan
+    { customer: "rina", daysAgo: 35, status: "completed", shippingCost: 10_000, items: [{ sku: "SGS-001", qty: 2 }, { sku: "KTG-001", qty: 2 }] },
+    { customer: "rina", daysAgo: 8, status: "cancelled", shippingCost: 10_000, cancelReason: "Pelanggan berubah pikiran sebelum membayar.", items: [{ sku: "NGT-002", qty: 2 }] },
+    // Maya (pelanggan baru)
+    { customer: "maya", daysAgo: 2, status: "paid", shippingCost: 10_000, items: [{ sku: "DMS-002", qty: 2 }] },
+    { customer: "maya", daysAgo: 1, status: "pending_payment", shippingCost: 10_000, notes: "Menunggu transfer.", items: [{ sku: "NGT-002", qty: 1 }] },
+    // Hendra (dormant)
+    { customer: "hendra", daysAgo: 90, status: "completed", shippingCost: 10_000, items: [{ sku: "DGG-001", qty: 2 }] },
+  ];
+
+  const staffForOrders = [staff.id, admin.id];
+  let orderCounter = 1;
+  for (const spec of orderSeeds) {
+    const customer = seedCustomers[spec.customer];
+    const placedAt = daysAgo(spec.daysAgo, 9);
+    const lines = spec.items.map((item) => {
+      const product = bySku[item.sku];
+      if (!product) throw new Error(`Produk seed ${item.sku} tidak ditemukan.`);
+      return {
+        productId: product.id,
+        productSku: product.sku,
+        productName: product.name,
+        quantity: item.qty,
+        unitPrice: product.sellPrice,
+        unitCost: product.costPrice,
+        subtotal: product.sellPrice * item.qty,
+      };
+    });
+    const subtotal = lines.reduce((sum, line) => sum + line.subtotal, 0);
+    const discountAmount = spec.discountAmount ?? 0;
+    const totalAmount = subtotal + spec.shippingCost - discountAmount;
+    const number = `SEED-ORD-${String(orderCounter).padStart(3, "0")}`;
+    const flow = orderStatusFlow[spec.status];
+    const at = (step: SeedOrderStatus) => {
+      const index = flow.indexOf(step);
+      return index === -1 ? null : new Date(placedAt.getTime() + index * 3_600_000);
+    };
+    const changedBy = staffForOrders[orderCounter % 2];
+
+    await prisma.order.create({
+      data: {
+        number,
+        customerId: customer.user.id,
+        addressId: customer.address.id,
+        status: spec.status,
+        subtotal,
+        shippingCost: spec.shippingCost,
+        discountAmount,
+        totalAmount,
+        shippingName: customer.address.recipientName,
+        shippingPhone: customer.address.phone,
+        shippingAddress: `${customer.address.addressLine}, ${customer.address.city}`,
+        notes: spec.notes ?? null,
+        cancelReason: spec.cancelReason ?? null,
+        placedAt,
+        paidAt: at("paid"),
+        completedAt: at("completed"),
+        cancelledAt: at("cancelled"),
+        createdById: changedBy,
+        items: { create: lines },
+        history: {
+          create: flow.map((status, index) => ({
+            fromStatus: index === 0 ? null : flow[index - 1],
+            toStatus: status,
+            note:
+              status === "cancelled"
+                ? (spec.cancelReason ?? null)
+                : index === 0
+                  ? "Pesanan dibuat."
+                  : null,
+            changedById: index === 0 ? null : changedBy,
+            createdAt: new Date(placedAt.getTime() + index * 3_600_000),
+          })),
+        },
+      },
+    });
+
+    // Pesanan yang sudah dibayar tercatat sebagai pemasukan terhubung customer.
+    if (["paid", "processing", "completed"].includes(spec.status)) {
+      await prisma.financialTransaction.create({
+        data: {
+          code: `SEED-ORDTX-${String(orderCounter).padStart(3, "0")}`,
+          type: "income",
+          category: "sales",
+          amount: totalAmount,
+          description: `Pembayaran pesanan ${number} - ${customerSeeds.find((c) => c.key === spec.customer)?.name}`,
+          occurredAt: at("paid") ?? placedAt,
+          source: "manual",
+          status: "posted",
+          externalRef: number,
+          customerId: customer.user.id,
+          createdById: changedBy,
+        },
+      });
+    }
+    orderCounter += 1;
+  }
+
+  const interactionSeeds = [
+    {
+      customer: "rina",
+      order: "SEED-ORD-010",
+      type: "complaint",
+      status: "open",
+      subject: "Kemasan sosis penyok saat diterima",
+      notes: "Pelanggan meminta penggantian atau potongan harga untuk pesanan terakhir.",
+      createdDaysAgo: 3,
+      followUpDaysAhead: 1,
+    },
+    {
+      customer: "ela",
+      order: null,
+      type: "inquiry",
+      status: "in_progress",
+      subject: "Minta harga khusus pembelian karton",
+      notes: "Sedang dihitung ulang margin untuk volume di atas 30 pack per pesanan.",
+      createdDaysAgo: 5,
+      followUpDaysAhead: 2,
+    },
+    {
+      customer: "dedi",
+      order: null,
+      type: "follow_up",
+      status: "open",
+      subject: "Konfirmasi jadwal kirim katering mingguan",
+      notes: "Pastikan stok nugget cukup untuk pesanan Senin depan.",
+      createdDaysAgo: 2,
+      followUpDaysAhead: -1,
+    },
+    {
+      customer: "maya",
+      order: "SEED-ORD-012",
+      type: "feedback",
+      status: "resolved",
+      subject: "Masukan: ingin pilihan dimsum lebih banyak",
+      notes: "Dicatat untuk pertimbangan restock berikutnya.",
+      createdDaysAgo: 1,
+      followUpDaysAhead: null,
+    },
+    {
+      customer: "hendra",
+      order: "SEED-ORD-014",
+      type: "complaint",
+      status: "resolved",
+      subject: "Daging terasa kurang beku saat sampai",
+      notes: "Sudah dikonfirmasi dan diberi kompensasi voucher pada kunjungan berikutnya.",
+      createdDaysAgo: 88,
+      followUpDaysAhead: null,
+    },
+    {
+      customer: "hendra",
+      order: null,
+      type: "follow_up",
+      status: "open",
+      subject: "Tawarkan promo untuk pelanggan lama",
+      notes: "Hubungi via WhatsApp, tawarkan diskon pembelian kembali.",
+      createdDaysAgo: 4,
+      followUpDaysAhead: 3,
+    },
+  ] as const;
+
+  for (const spec of interactionSeeds) {
+    const order = spec.order
+      ? await prisma.order.findUnique({ where: { number: spec.order } })
+      : null;
+    const createdAt = daysAgo(spec.createdDaysAgo, 11);
+    await prisma.customerInteraction.create({
+      data: {
+        customerId: seedCustomers[spec.customer].user.id,
+        orderId: order?.id ?? null,
+        staffId: spec.status === "resolved" ? admin.id : staff.id,
+        type: spec.type,
+        status: spec.status,
+        subject: spec.subject,
+        notes: spec.notes,
+        followUpAt:
+          spec.followUpDaysAhead == null
+            ? null
+            : spec.followUpDaysAhead >= 0
+              ? daysAhead(spec.followUpDaysAhead)
+              : daysAgo(-spec.followUpDaysAhead),
+        resolvedAt: spec.status === "resolved" ? createdAt : null,
+        createdAt,
+      },
+    });
+  }
+
   console.log("✅ Seed selesai.");
   console.log("   admin@tokosasri.id / Admin123!");
   console.log("   staff@tokosasri.id / Staff123!");
   console.log("   pelanggan@tokosasri.id / Customer123!");
+  console.log("   seed-*@tokosasri.id (5 pelanggan demo) / Customer123!");
 }
 
 main()
