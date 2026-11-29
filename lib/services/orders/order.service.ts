@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { badRequest, forbidden, notFound } from "@/lib/api/errors";
 import { ORDER_SHIPPING_RULES } from "@/lib/constants";
 import { prisma } from "@/lib/db/prisma";
+import { deductOrderStock } from "@/lib/services/orders/order-stock";
 import { generateDocumentNumber } from "@/lib/services/scm/scm.utils";
 import type { OrderCreateInput } from "@/lib/validators/crm";
 import type {
@@ -120,6 +121,8 @@ export function calculateShippingCost(
  * - Customer hanya dapat memesan untuk dirinya sendiri dan tidak boleh menentukan
  *   ongkir/diskon; staff/admin boleh memesan atas nama pelanggan dan menimpa ongkir/diskon.
  * - Alamat: `addressId` bila diberikan, jika tidak alamat utama pelanggan.
+ * - Stok keluar dicatat lewat service SCM (lihat order-stock.ts) di transaksi yang
+ *   sama, sehingga pesanan dan stok selalu konsisten.
  */
 export async function checkoutOrder(
   input: OrderCreateInput,
@@ -263,6 +266,9 @@ export async function checkoutOrder(
         },
         include: orderInclude,
       });
+
+      // Stok dikunci saat pesanan dibuat; gagal di sini membatalkan seluruh pesanan.
+      await deductOrderStock(tx, order, actor);
 
       return mapOrder(order);
     },
