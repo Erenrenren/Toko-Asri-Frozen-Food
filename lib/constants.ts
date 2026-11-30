@@ -5,6 +5,8 @@ import type {
   InteractionStatus,
   InteractionType,
   OrderStatus,
+  PaymentMethod,
+  PaymentTransactionStatus,
   ProductCategory,
   ProductUnit,
   PurchaseOrderStatus,
@@ -24,6 +26,8 @@ export {
   INTERACTION_STATUSES,
   INTERACTION_TYPES,
   ORDER_STATUSES,
+  PAYMENT_METHODS,
+  PAYMENT_TRANSACTION_STATUSES,
   PRODUCT_CATEGORIES,
   PRODUCT_UNITS,
   PURCHASE_ORDER_STATUSES,
@@ -177,6 +181,49 @@ export const ORDER_REVENUE_STATUSES: readonly OrderStatus[] = [
   "processing",
   "completed",
 ];
+
+// --- Pembayaran (Tahap 4) -----------------------------------------
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  qris: "QRIS",
+  virtual_account: "Virtual Account",
+  ewallet: "E-Wallet",
+  bank_transfer: "Transfer Bank",
+};
+
+export const PAYMENT_METHOD_DESCRIPTIONS: Record<PaymentMethod, string> = {
+  qris: "Pindai kode QRIS dengan aplikasi bank/e-wallet apa pun.",
+  virtual_account: "Bayar melalui ATM, mobile banking, atau internet banking.",
+  ewallet: "Bayar dengan saldo e-wallet (OVO, DANA, GoPay, ShopeePay).",
+  bank_transfer: "Transfer manual ke rekening toko, lalu verifikasi otomatis.",
+};
+
+export const PAYMENT_STATUS_LABELS: Record<PaymentTransactionStatus, string> = {
+  pending: "Menunggu pembayaran",
+  paid: "Lunas",
+  failed: "Gagal",
+  expired: "Kedaluwarsa",
+};
+
+export const PAYMENT_STATUS_TONES: Record<
+  PaymentTransactionStatus,
+  "amber" | "green" | "rose" | "slate"
+> = {
+  pending: "amber",
+  paid: "green",
+  failed: "rose",
+  expired: "slate",
+};
+
+export const PAYMENT_METHOD_TONES: Record<
+  PaymentMethod,
+  "brand" | "sky" | "violet" | "slate"
+> = {
+  qris: "brand",
+  virtual_account: "sky",
+  ewallet: "violet",
+  bank_transfer: "slate",
+};
 
 export const CUSTOMER_SEGMENT_LABELS: Record<CustomerSegment, string> = {
   baru: "Pembeli baru",

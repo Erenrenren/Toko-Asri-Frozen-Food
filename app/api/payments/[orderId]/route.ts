@@ -4,21 +4,22 @@ import {
   getOrderPaymentStatus,
   startOrderPayment,
 } from "@/lib/services/payments/payment-status.service";
+import { paymentStartSchema } from "@/lib/validators/payment";
 
 export const dynamic = "force-dynamic";
 
 type RouteContext = { params: Promise<{ orderId: string }> };
 
 /**
- * PLACEHOLDER Tahap 4 — status & inisiasi pembayaran pesanan.
+ * Status & inisiasi pembayaran pesanan (Tahap 4).
  *
- * GET  /api/payments/:orderId → status pembayaran (unpaid|paid|cancelled),
- *      nominal, dan apakah gateway sudah dikonfigurasi.
- * POST /api/payments/:orderId → mulai pembayaran online. Di Tahap 3 selalu
- *      gagal dengan pesan "belum dikonfigurasi" karena payment hook belum
- *      didaftarkan; Tahap 4 cukup memanggil registerPaymentHook().
+ * GET  /api/payments/:orderId
+ *      → status pembayaran, transaksi terakhir, dan tautan hosted bila aktif.
+ * POST /api/payments/:orderId
+ *      Body opsional: { "method": "qris" | "virtual_account" | "ewallet" | "bank_transfer" }
+ *      → membuat/mengembalikan transaksi pending + paymentUrl.
  *
- * Customer hanya dapat mengakses pesanan miliknya sendiri.
+ * Customer hanya dapat mengakses pesanan miliknya sendiri (pesanan lain → 404).
  */
 export async function GET(_request: Request, { params }: RouteContext) {
   try {
@@ -34,13 +35,18 @@ export async function GET(_request: Request, { params }: RouteContext) {
   }
 }
 
-export async function POST(_request: Request, { params }: RouteContext) {
+export async function POST(request: Request, { params }: RouteContext) {
   try {
     const actor = await requireApiUser(["customer", "admin", "staff"]);
     const { orderId } = await params;
+
+    const body = await request.json().catch(() => ({}));
+    const input = paymentStartSchema.parse(body);
+
     const intent = await startOrderPayment(
       orderId,
       actor.role === "customer" ? { customerId: actor.id } : undefined,
+      { method: input.method },
     );
     return created(intent, "Silakan lanjutkan pembayaran.");
   } catch (error) {

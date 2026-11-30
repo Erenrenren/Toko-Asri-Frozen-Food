@@ -6,7 +6,7 @@ export async function GET() {
   return ok({
     status: "ok",
     app: "Toko Asri Frozen Food",
-    stage: 3,
+    stage: 4,
     timestamp: new Date().toISOString(),
   });
 }

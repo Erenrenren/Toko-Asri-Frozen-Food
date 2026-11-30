@@ -20,11 +20,18 @@ import type {
   OrderListItemDTO,
   OrderStatus,
   Role,
+  TransactionSource,
 } from "@/types/domain";
 
 export interface OrderActor {
   id: string;
   role: Role;
+}
+
+/** Opsi internal (tidak diekspos ke body API) untuk jejak sumber jurnal. */
+export interface OrderStatusChangeOptions {
+  /** Sumber jurnal ERP saat status menjadi paid/completed. Default: manual. */
+  source?: TransactionSource;
 }
 
 export const orderInclude = {
@@ -385,6 +392,7 @@ export async function updateOrderStatus(
   id: string,
   input: OrderStatusUpdateInput,
   actor: OrderActor,
+  options?: OrderStatusChangeOptions,
 ): Promise<OrderDTO> {
   const isCustomer = actor.role === "customer";
 
@@ -452,7 +460,7 @@ export async function updateOrderStatus(
       // Jurnal pemasukan dibuat saat dibayar; `completed` hanya memastikannya ada
       // (idempoten, tidak pernah menggandakan).
       if (to === "paid" || to === "completed") {
-        await recordOrderSale(tx, order.id, actor, now);
+        await recordOrderSale(tx, order.id, actor, now, options?.source ?? "manual");
       }
 
       const updated = await tx.order.findUniqueOrThrow({

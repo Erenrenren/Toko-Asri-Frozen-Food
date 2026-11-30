@@ -372,6 +372,7 @@ model Order {
   items        OrderItem[]
   history      OrderStatusHistory[]
   interactions CustomerInteraction[]
+  payments     PaymentTransaction[]
 
   @@index([customerId, placedAt])
   @@index([status])
@@ -437,4 +438,74 @@ model CustomerInteraction {
   @@index([type])
   @@index([staffId])
   @@map("customer_interactions")
+}
+
+// ============================================================
+// TAHAP 4 — PEMBAYARAN, WEBHOOK & REKONSILIASI
+// ============================================================
+//
+// Model aditif. Tidak ada kolom Tahap 1–3 yang diubah/dihapus.
+// `PaymentTransaction` adalah sumber kebenaran status pembayaran satu pesanan,
+// sedangkan `Order.status` tetap dikelola SATU-SATUNYA lewat
+// `updateOrderStatus()` agar stok, riwayat, dan jurnal ERP tetap konsisten.
+//
+// Status transaksi: pending | paid | failed | expired (final).
+// Provider default: "sandbox" (mode simulasi lokal, tanpa dependensi eksternal).
+
+model PaymentTransaction {
+  id            String   @id @default(cuid())
+  externalId    String   @unique // ID transaksi di sisi provider (sandbox)
+  orderId       String
+  orderNumber   String // snapshot nomor pesanan untuk audit cepat
+  provider      String   @default("sandbox") // sandbox | (provider lain di masa depan)
+  method        String // qris | virtual_account | ewallet | bank_transfer
+  status        String   @default("pending") // pending | paid | failed | expired
+  amount        Int // Rupiah, harus sama dengan Order.totalAmount
+  description   String?
+  customerName  String?
+  customerEmail String?
+
+  // Instruksi pembayaran yang aman ditampilkan (bukan kredensial provider).
+  vaNumber      String?
+  bankCode      String?
+  qrPayload     String?
+  walletCode    String?
+  paymentUrl    String? // halaman pembayaran hosted (sandbox)
+
+  expiresAt     DateTime
+  paidAt        DateTime?
+  failedAt      DateTime?
+  expiredAt     DateTime?
+  failureReason String?
+  metadata      String? // JSON non-rahasia (instruksi tambahan)
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  order  Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  events PaymentEvent[]
+
+  @@index([orderId])
+  @@index([status])
+  @@index([provider, status])
+  @@index([expiresAt])
+  @@map("payment_transactions")
+}
+
+model PaymentEvent {
+  id             String   @id @default(cuid())
+  paymentId      String
+  type           String // created | callback | simulate | reconcile | anomaly
+  status         String // pending | paid | failed | expired
+  providerStatus String?
+  signatureValid Boolean?
+  idempotent     Boolean  @default(false)
+  message        String?
+  payloadHash    String? // SHA-256 payload callback (bukan payload mentah)
+  createdAt      DateTime @default(now())
+
+  payment PaymentTransaction @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, createdAt])
+  @@map("payment_events")
 }

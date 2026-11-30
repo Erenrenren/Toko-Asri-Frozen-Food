@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { OrderStatusBadge } from "@/components/crm/crm-badges";
 import { OrderTimeline } from "@/components/crm/order-timeline";
+import { PayNowButton } from "@/components/payments/pay-now-button";
 import { CancelOrderButton } from "@/components/portal/cancel-order-button";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -152,11 +153,18 @@ export default async function PortalOrderDetailPage({
                 <p className="text-xs text-slate-500">Dibayar {formatDateTime(payment.paidAt)}</p>
               )}
               {payment.paymentState === "unpaid" && (
-                <p className="rounded-lg bg-slate-50 p-2.5 text-xs text-slate-500">
-                  {payment.gatewayConfigured
-                    ? "Pembayaran online tersedia."
-                    : "Pembayaran online hadir di Tahap 4. Untuk sekarang admin akan mengonfirmasi pembayaran transfer/tunai Anda."}
-                </p>
+                payment.gatewayConfigured ? (
+                  <PayNowButton
+                    orderId={order.id}
+                    methods={payment.availableMethods}
+                    defaultMethod={payment.method ?? undefined}
+                    existingPaymentUrl={payment.paymentUrl}
+                  />
+                ) : (
+                  <p className="rounded-lg bg-slate-50 p-2.5 text-xs text-slate-500">
+                    Pembayaran online belum diaktifkan. Admin akan mengonfirmasi pembayaran transfer/tunai Anda.
+                  </p>
+                )
               )}
               {order.status === "pending_payment" && <CancelOrderButton orderId={order.id} />}
             </CardContent>

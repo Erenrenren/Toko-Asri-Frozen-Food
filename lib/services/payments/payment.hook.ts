@@ -1,5 +1,9 @@
 import { ApiError } from "@/lib/api/errors";
-import type { OrderStatus } from "@/types/domain";
+import type {
+  OrderStatus,
+  PaymentInstructionDTO,
+  PaymentMethod,
+} from "@/types/domain";
 
 /**
  * Hook pembayaran — PLACEHOLDER untuk Tahap 4 (Orang 4).
@@ -59,6 +63,8 @@ export interface PaymentIntentInput {
   expiresAt?: string | null;
   /** URL tujuan setelah pelanggan selesai di halaman pembayaran. */
   returnUrl?: string | null;
+  /** Metode pembayaran pilihan pelanggan (Tahap 4). Default: qris. */
+  method?: PaymentMethod;
 }
 
 export interface PaymentIntent {
@@ -72,6 +78,9 @@ export interface PaymentIntent {
   paymentUrl: string | null;
   expiresAt: string | null;
   createdAt: string;
+  /** Tahap 4: metode & instruksi pembayaran yang aman ditampilkan. */
+  method: PaymentMethod;
+  instructions: PaymentInstructionDTO;
 }
 
 export interface PaymentCallbackPayload {
