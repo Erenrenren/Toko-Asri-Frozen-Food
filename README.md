@@ -1,8 +1,11 @@
 # Toko Asri Frozen Food — SaaS ERP
 
-Aplikasi web SaaS untuk tugas akhir **Sistem Informasi Manajemen (SIM)** dengan studi kasus **Toko Asri Frozen Food**. Repositori ini sudah berisi **Tahap 1 dan Tahap 2**: fondasi ERP + RBAC, lalu modul **SCM (Supply Chain Management)** dengan supplier, purchase order, goods receipt, stok, batch cold-chain, dan mutasi stok.
+Aplikasi web SaaS untuk tugas akhir **Sistem Informasi Manajemen (SIM)** dengan studi kasus **Toko Asri Frozen Food**. Seluruh **Tahap 1 hingga Tahap 4** kini terintegrasi penuh dalam satu platform:
 
-> Branch Tahap 1: `stage-1/foundation-auth-erp` · Branch Tahap 2: `stage-2/scm-inventory` (keduanya sudah di-merge ke `main`).
+- **Tahap 1 (`stage-1/foundation-auth-erp`)**: Fondasi Next.js, Autentikasi & RBAC (`admin`, `staff`, `customer`), Master Produk Frozen Food, Jurnal Kas ERP, dan Dashboard Keuangan.
+- **Tahap 2 (`stage-2/scm-inventory`)**: Modul SCM — Master Supplier, Purchase Order, Goods Receipt, Batch Cold-Chain (FIFO expiry), dan Mutasi Stok.
+- **Tahap 3 (`stage-3/crm-orders`)**: Modul CRM & Pemesanan — Profil & Alamat Pelanggan, Segmentasi Otomatis, Riwayat Interaksi, Portal Belanja, dan Checkout Pesanan (penguncian stok FIFO).
+- **Tahap 4 (`stage-4/payment-gateway-qa`)**: Integrasi Payment Gateway (Sandbox terstruktur & Webhook HMAC-SHA256), Halaman Pembayaran Hosted (`/pay/[externalId]`), Rekonsiliasi ERP/SCM/CRM, dan Stabilisasi Rilis.
 
 ---
 
@@ -25,7 +28,8 @@ Aplikasi web SaaS untuk tugas akhir **Sistem Informasi Manajemen (SIM)** dengan 
 | **Stok vs stok minimum**, penanda menipis/habis, nilai persediaan | ✅ Tahap 2 |
 | **Batch & cold-chain** (nomor batch, tanggal produksi, expiry, sisa, status efektif) | ✅ Tahap 2 |
 | **Mutasi stok** masuk/keluar/adjustment dengan FIFO expiry terdekat | ✅ Tahap 2 |
-| Placeholder aman CRM, Pembayaran | ✅ (UI + kontrak) |
+| **CRM & Pemesanan** (profil/alamat pelanggan, segmentasi, interaksi, portal belanja & checkout) | ✅ Tahap 3 |
+| **Payment Gateway & Rekonsiliasi** (QRIS/VA/E-Wallet/Transfer, webhook HMAC, `/pay/[externalId]`, rekonsiliasi `/dashboard/payments`) | ✅ Tahap 4 |
 
 **Di luar cakupan Tahap 1–2 (sengaja belum diimplementasikan):**
 
@@ -74,9 +78,10 @@ cp .env.example .env
 #    Windows PowerShell
 #    Copy-Item .env.example .env
 
-# 5. Isi AUTH_SECRET dengan string acak minimal 32 karakter.
-#    Contoh membuat secret:
-#    openssl rand -base64 48
+# 5. Isi AUTH_SECRET (min 32 karakter) & PAYMENT_WEBHOOK_SECRET (min 16 karakter) di .env.
+#    Untuk mode demo lokal, pastikan:
+#    PAYMENT_PROVIDER="sandbox"
+#    PAYMENT_SIMULATION_ENABLED="true"
 
 # 6. Generate Prisma Client, buat database, dan isi data demo
 npm run setup
@@ -333,15 +338,23 @@ Tahap 1 memakai SQLite agar mudah dinilai secara lokal. Untuk deployment nyata:
 
 ---
 
-## 10. Roadmap Tahap 2–4
+## 10. Status Tahap 1–4 & Alur Demo
 
 | Tahap | Modul | Status |
 | --- | --- | --- |
-| 2 | SCM: supplier, PO, goods receipt, stok, batch cold-chain, mutasi | ✅ Selesai (`stage-2/scm-inventory`) |
-| 3 | CRM: loyalty, riwayat, segmentasi | Placeholder |
-| 4 | Pembayaran: gateway, invoice, rekonsiliasi | Placeholder |
+| 1 | Fondasi, Auth/RBAC, Produk, Jurnal Kas, Dashboard | ✅ Selesai |
+| 2 | SCM: supplier, PO, goods receipt, stok, batch cold-chain, mutasi | ✅ Selesai |
+| 3 | CRM & Pemesanan: profil, segmentasi, interaksi, portal checkout | ✅ Selesai |
+| 4 | Pembayaran: payment gateway sandbox, webhook HMAC, rekonsiliasi ERP/SCM/CRM | ✅ Selesai |
 
-Titik sambung Tahap 3: `User.role='customer'`, `FinancialTransaction.source='scm'`, `StockMovement.reason='sale'`, dan `ProductBatch` untuk FIFO. Baca **[docs/HANDOFF-STAGE-3.md](docs/HANDOFF-STAGE-3.md)** sebelum mulai Tahap 3.
+### Alur Demo Singkat (End-to-End)
+
+1. **Login Pelanggan** (`pelanggan@tokosasri.id` / `Customer123!`) → masuk ke `/portal/catalog`, tambah produk ke keranjang, lalu checkout di `/portal/checkout` (pesanan berstatus `pending_payment`, stok terkunci otomatis).
+2. **Inisiasi Pembayaran** → di `/portal/orders/[id]`, pilih metode (`qris`, `virtual_account`, `ewallet`, atau `bank_transfer`) dan klik **Bayar sekarang**. Pelanggan diarahkan ke `/pay/[externalId]?token=...`.
+3. **Simulasi & Webhook** → pada halaman `/pay/[externalId]`, klik **Simulasikan lunas** (mengirim webhook bertanda tangan HMAC-SHA256 ke `POST /api/payments/webhooks/sandbox`):
+   - Status transaksi menjadi `paid`, pesanan menjadi `paid`, dan **satu** jurnal pemasukan ERP (`source: "payment"`, `externalRef: orderNumber`) tercatat tanpa duplikasi.
+   - Jika memilih **Simulasikan gagal** atau **Kedaluwarsakan**, pesanan dibatalkan dan stok batch dikembalikan otomatis.
+4. **Rekonsiliasi Admin/Staff** (`admin@tokosasri.id` / `Admin123!`) → buka `/dashboard/payments` untuk memantau ringkasan transaksi, melihat log event webhook di `/dashboard/payments/[id]`, dan menjalankan **Rekonsiliasi** (`POST /api/payments/reconcile`).
 
 ---
 

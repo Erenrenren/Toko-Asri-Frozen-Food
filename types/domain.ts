@@ -619,8 +619,127 @@ export interface OrderPaymentStatusDTO {
   paymentState: PaymentState;
   amount: number; // Rupiah = Order.totalAmount
   paidAt: string | null;
-  /** false sampai Tahap 4 mendaftarkan payment hook. */
+  /** false bila gateway belum dikonfigurasi (mis. PAYMENT_PROVIDER=none). */
   gatewayConfigured: boolean;
-  /** Halaman pembayaran provider; selalu null di Tahap 3. */
+  /** Halaman pembayaran hosted untuk transaksi pending yang masih berlaku. */
   paymentUrl: string | null;
+
+  // --- Tahap 4 (aditif) -------------------------------------
+  provider: string | null;
+  method: PaymentMethod | null;
+  transactionStatus: PaymentTransactionStatus | null;
+  externalId: string | null;
+  expiresAt: string | null;
+  /** Metode yang dapat dipilih pelanggan saat memulai pembayaran baru. */
+  availableMethods: readonly PaymentMethod[];
+}
+
+// ============================================================
+// Pembayaran (Tahap 4)
+// ============================================================
+
+export const PAYMENT_METHODS = [
+  "qris",
+  "virtual_account",
+  "ewallet",
+  "bank_transfer",
+] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
+export const PAYMENT_TRANSACTION_STATUSES = [
+  "pending",
+  "paid",
+  "failed",
+  "expired",
+] as const;
+export type PaymentTransactionStatus =
+  (typeof PAYMENT_TRANSACTION_STATUSES)[number];
+
+export interface PaymentInstructionDTO {
+  method: PaymentMethod;
+  title: string;
+  steps: string[];
+  /** Virtual Account. */
+  vaNumber?: string;
+  bankCode?: string;
+  bankName?: string;
+  accountName?: string;
+  /** QRIS (payload simulasi, bukan QR asli). */
+  qrPayload?: string;
+  /** E-wallet. */
+  walletCode?: string;
+  walletPhone?: string;
+}
+
+export interface PaymentTransactionDTO {
+  id: string;
+  externalId: string;
+  provider: string;
+  orderId: string;
+  orderNumber: string;
+  customer: { id: string; name: string; email: string } | null;
+  method: PaymentMethod;
+  status: PaymentTransactionStatus;
+  amount: number;
+  description: string | null;
+  vaNumber: string | null;
+  bankCode: string | null;
+  qrPayload: string | null;
+  walletCode: string | null;
+  paymentUrl: string | null;
+  expiresAt: string;
+  paidAt: string | null;
+  failedAt: string | null;
+  expiredAt: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentEventDTO {
+  id: string;
+  type: string;
+  status: PaymentTransactionStatus;
+  providerStatus: string | null;
+  signatureValid: boolean | null;
+  idempotent: boolean;
+  message: string | null;
+  createdAt: string;
+}
+
+export interface PaymentTransactionDetailDTO extends PaymentTransactionDTO {
+  events: PaymentEventDTO[];
+  order: {
+    id: string;
+    number: string;
+    status: OrderStatus;
+    totalAmount: number;
+    paidAt: string | null;
+  };
+}
+
+export interface PaymentSummaryDTO {
+  total: number;
+  pending: number;
+  paid: number;
+  failed: number;
+  expired: number;
+  pendingAmount: number;
+  paidAmount: number;
+  paidAmountThisMonth: number;
+  /** Transaksi pending yang sudah lewat expiry, atau paid yang pesanannya belum lunas. */
+  needsAttention: number;
+}
+
+export interface PaymentIntentDTO {
+  provider: string;
+  externalId: string;
+  orderNumber: string;
+  amount: number;
+  status: "pending";
+  method: PaymentMethod;
+  paymentUrl: string | null;
+  expiresAt: string | null;
+  createdAt: string;
+  instructions: PaymentInstructionDTO;
 }

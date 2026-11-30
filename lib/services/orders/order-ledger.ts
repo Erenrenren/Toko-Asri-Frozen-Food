@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client";
 
 import { generateDocumentNumber } from "@/lib/services/scm/scm.utils";
+import type { TransactionSource } from "@/types/domain";
 
 /**
  * Sinkronisasi pesanan ke jurnal kas ERP (FinancialTransaction).
@@ -40,6 +41,7 @@ export async function recordOrderSale(
   orderId: string,
   actor: LedgerActor,
   occurredAt: Date = new Date(),
+  source: TransactionSource = "manual",
 ): Promise<boolean> {
   const order = await tx.order.findUniqueOrThrow({
     where: { id: orderId },
@@ -77,7 +79,7 @@ export async function recordOrderSale(
       unitCost: totalUnits > 0 ? Math.round(totalCost / totalUnits) : null,
       description: `Pesanan ${order.number} - ${order.customer.name}`,
       occurredAt: when,
-      source: "manual",
+      source,
       status: "posted",
       externalRef: order.number,
       productId: null,
