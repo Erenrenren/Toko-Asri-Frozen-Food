@@ -17,7 +17,7 @@ export default async function PortalLayout({ children }: { children: ReactNode }
           <p>
             © {new Date().getFullYear()} Toko Asri Frozen Food · Portal pelanggan.
           </p>
-          <p>Pesanan & pembayaran online tersedia pada Tahap 4.</p>
+          <p>Pemesanan aktif · pembayaran online tersedia pada Tahap 4.</p>
         </div>
       </footer>
     </div>

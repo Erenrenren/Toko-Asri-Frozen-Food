@@ -1,12 +1,12 @@
 # Arsitektur & Konvensi Pengembangan
 
-Dokumen ini menjelaskan arsitektur Tahap 1–2 dan aturan perluasan untuk Tahap 3–4. Tujuannya agar empat orang dapat bekerja paralel tanpa mengubah kontrak dasar.
+Dokumen ini menjelaskan arsitektur Tahap 1–3 dan aturan perluasan untuk Tahap 4. Tujuannya agar empat orang dapat bekerja paralel tanpa mengubah kontrak dasar.
 
 ---
 
 ## 1. Prinsip Arsitektur
 
-1. **Modular per domain** — UI, validasi, service, dan route API dipisah berdasarkan domain (`products`, `transactions`, `users`, `auth`).
+1. **Modular per domain** — UI, validasi, service, dan route API dipisah berdasarkan domain (`products`, `transactions`, `users`, `auth`, `scm`, `crm`, `orders`, `payments`).
 2. **Kontrak stabil** — envelope response, tipe domain, dan nama field tidak berubah tanpa koordinasi.
 3. **Server-first** — data dibaca langsung melalui service di Server Component; mutasi melalui Route Handler agar kontrak API tetap jelas.
 4. **Validasi berlapis** — validasi di form (UX), Zod (API), dan database (unique constraint).
@@ -50,18 +50,21 @@ Browser
 | `app/(dashboard)/dashboard/transactions` | ✅ | — |
 | `app/(dashboard)/dashboard/users` | ✅ | — |
 | `app/(dashboard)/dashboard/scm` | ✅ Tahap 2 | — |
-| `app/(dashboard)/dashboard/crm` | Placeholder | Orang 3 |
+| `app/(dashboard)/dashboard/crm` | ✅ Tahap 3 | — |
 | `app/(dashboard)/dashboard/payments` | Placeholder | Orang 4 |
 | `app/api/products`, `transactions`, `users`, `auth` | ✅ | Jangan ubah kontrak |
 | `app/api/scm/**` | ✅ Tahap 2 | Jangan ubah kontrak |
-| `app/api/crm/**` | Belum ada | Orang 3 |
-| `app/api/payments/**` | Belum ada | Orang 4 |
+| `app/api/crm/**`, `app/api/orders/**`, `app/api/portal/**` | ✅ Tahap 3 | Jangan ubah kontrak |
+| `app/api/payments/**` | Placeholder Tahap 3 (`[orderId]`) | Orang 4 (webhook + gateway) |
+| `app/portal/**` | Beranda Tahap 1 + katalog/pesanan Tahap 3 | — |
 | `lib/services/product|transaction|user.service.ts` | ✅ | Boleh ditambah method, jangan ubah signature lama |
 | `lib/services/scm/**` | ✅ Tahap 2 | — |
-| `lib/services/crm|payment/**` | Belum ada | Masing-masing |
+| `lib/services/crm/**`, `lib/services/orders/**` | ✅ Tahap 3 | — |
+| `lib/services/payments/**` | Kontrak hook Tahap 3 | Orang 4 |
 | `components/scm/**` | ✅ Tahap 2 | — |
-| `components/crm|payments/**` | Belum ada | Masing-masing |
-| `prisma/schema.prisma` | Model inti + SCM | Tambah model/relasi baru; jangan hapus field inti |
+| `components/crm/**`, `components/portal/**` | ✅ Tahap 3 | — |
+| `components/payments/**` | Belum ada | Orang 4 |
+| `prisma/schema.prisma` | Model inti + SCM + CRM/Order | Tambah model/relasi baru; jangan hapus field inti |
 
 **Aturan anti-konflik:**
 
@@ -153,7 +156,9 @@ Semua harga dan nominal memakai `Int`. Ini menghindari pembulatan floating point
 - Goods receipt PO (menambah stok + batch + mutasi `in` + jurnal pembelian).
 - Mutasi manual (`in`, `out`, `adjustment`) dari halaman stok.
 
-Penjualan Tahap 1 **tidak** mengurangi stok agar perilaku lama tidak berubah. Stok keluar penjualan dapat dicatat sebagai mutasi `out` dengan alasan `sale`; integrasi otomatis diserahkan ke Tahap 3 (lihat `docs/HANDOFF-STAGE-3.md`).
+- Pesanan pelanggan Tahap 3 (mutasi `out`/`sale` saat checkout, `in`/`return` saat batal) lewat `lib/services/orders/order-stock.ts`.
+
+Penjualan manual Tahap 1 (form transaksi) **tetap tidak** mengurangi stok agar perilaku lama tidak berubah. Penjualan yang ingin mengurangi stok harus lewat alur pesanan Tahap 3.
 
 ### 7.5 Atomisitas penerimaan barang
 
@@ -163,7 +168,27 @@ Penjualan Tahap 1 **tidak** mengurangi stok agar perilaku lama tidak berubah. St
 
 Batch menyimpan `receivedQty`, `remainingQty`, dan `expiryDate`. Mutasi keluar tanpa batch eksplisit memakai **FIFO expiry terdekat**: batch dengan expiry paling awal dikonsumsi lebih dulu, dan bila perlu mutasi dipecah menjadi beberapa baris per batch. Status `expired` dihitung saat dibaca dari tanggal, sehingga tidak butuh cron job.
 
-### 7.7 SQLite → PostgreSQL
+### 7.7 Pesanan mengunci stok saat dibuat (Tahap 3)
+
+Stok dikurangi saat checkout (`pending_payment`), bukan saat dibayar, karena stok beku terbatas dan pesanan yang menunggu pembayaran harus mengunci barang. Pengurangan stok dan pembuatan pesanan terjadi di **satu transaksi database**, jadi stok yang tidak cukup (termasuk bentrok dengan pesanan lain) menggagalkan seluruh pesanan.
+
+Saat dibatalkan, jumlah yang dikembalikan dihitung dari mutasi nyata (keluar dikurangi yang sudah kembali). Hasilnya idempoten: pembatalan ganda tidak menggandakan stok. Sisa **batch asal** juga dipulihkan sesuai alokasi FIFO saat penjualan, sehingga total stok produk selalu sama dengan total sisa batch.
+
+Service pesanan memakai `createStockMovementInTx` (varian `createStockMovement` Tahap 2 yang berjalan di transaksi pemanggil), karena SQLite hanya punya satu penulis dan transaksi bersarang akan menggantung.
+
+### 7.8 Pesanan → jurnal ERP (Tahap 3)
+
+Saat pesanan menjadi `paid`, `lib/services/orders/order-ledger.ts` membuat **satu** `FinancialTransaction` (`income`/`sales`, `source: manual`, `externalRef` = nomor pesanan, `customerId` = pelanggan). `completed` hanya memastikan jurnal itu ada, dan `cancelled` mem-void-nya (tidak dihapus). Agar HPP dashboard Tahap 1 tetap benar, baris memakai `quantity` = total unit dan `unitCost` = HPP rata-rata tertimbang. Tahap 4 **tidak boleh** membuat jurnal penjualan sendiri; cukup ubah status pesanan.
+
+### 7.9 Statistik & segmen pelanggan dihitung, bukan disimpan
+
+Total belanja, jumlah pesanan, dan segmen (`baru`, `aktif`, `repeat_buyer`, `dormant`, `vip`) dihitung dari agregat pesanan sah (`paid`, `processing`, `completed`) setiap kali dibaca. Tidak ada kolom yang perlu disinkronkan atau cron job. Ambang segmen ada di `CUSTOMER_SEGMENT_RULES` (`lib/constants.ts`).
+
+### 7.10 Privasi data pelanggan
+
+Untuk role `customer`, ID pemilik data selalu diambil dari sesi. Service menerima `scope: { customerId }`, dan data milik pelanggan lain dikembalikan sebagai `404` (bukan `403`) agar keberadaannya tidak bocor. Katalog portal tidak mengirim HPP.
+
+### 7.11 SQLite → PostgreSQL
 
 SQLite dipilih untuk kemudahan demo lokal. Schema tidak memakai enum native agar kompatibel. Saat pindah PostgreSQL, enum dapat ditambahkan atau tetap memakai String + Zod.
 
@@ -224,11 +249,60 @@ components/scm/
 └─ stock-adjustment-form.tsx
 ```
 
-Rencana Tahap 3–4:
+## 9a. Struktur Folder CRM & Pesanan (Tahap 3)
 
 ```text
-app/api/crm/            lib/services/crm/            components/crm/
-app/api/payments/       lib/services/payment/        components/payments/
+app/api/crm/
+├─ overview/route.ts
+├─ customers/route.ts
+├─ customers/[id]/route.ts
+├─ customers/[id]/interactions/route.ts
+└─ interactions/[id]/route.ts
+app/api/orders/
+├─ route.ts                      # GET daftar, POST checkout
+├─ [id]/route.ts
+└─ [id]/status/route.ts
+app/api/portal/
+├─ catalog/route.ts
+└─ addresses/route.ts
+app/api/payments/[orderId]/route.ts   # placeholder Tahap 4
+
+lib/services/crm/
+├─ customer.service.ts           # profil, alamat, statistik belanja
+├─ segmentation.ts               # aturan segmen otomatis
+├─ interaction.service.ts        # keluhan & follow-up
+└─ overview.service.ts           # ringkasan dashboard CRM
+lib/services/orders/
+├─ order.service.ts              # checkout, daftar, detail, transisi status
+├─ order-stock.ts                # satu-satunya pintu stok pesanan (SCM)
+├─ order-ledger.ts               # jurnal ERP pesanan
+└─ catalog.service.ts            # katalog portal
+lib/services/payments/
+├─ payment.hook.ts               # kontrak & titik sambung gateway
+└─ payment-status.service.ts     # status pembayaran dari status pesanan
+lib/validators/crm.ts
+
+app/(dashboard)/dashboard/crm/   # ringkasan, customers/[id], orders/[id]
+app/portal/catalog, app/portal/orders/[id]
+components/crm/                  # nav, badge, form profil & interaksi, aksi status, timeline
+components/portal/               # catalog-shop (keranjang), address-form, cancel-order-button, portal-nav
+```
+
+```text
+Portal (customer)                     Dashboard (admin/staff)
+  katalog ─► POST /api/orders           ubah status ─► PATCH /api/orders/:id/status
+                │                                         │
+                ▼                                         ▼
+        order.service.checkoutOrder           order.service.updateOrderStatus
+         ├─ snapshot harga & HPP                ├─ OrderStatusHistory
+         └─ order-stock ─► SCM stock.service    ├─ paid/completed ─► order-ledger ─► FinancialTransaction (ERP)
+              (FIFO batch, StockMovement)       └─ cancelled ─► order-stock (stok + batch kembali) + void jurnal
+```
+
+Rencana Tahap 4:
+
+```text
+app/api/payments/webhooks/[provider]/route.ts   lib/services/payments/<provider>.ts   components/payments/
 ```
 
 ---
@@ -240,3 +314,6 @@ app/api/payments/       lib/services/payment/        components/payments/
 - Checklist Tahap 2: [STAGE-2-CHECKLIST.md](STAGE-2-CHECKLIST.md)
 - Handoff Orang 2: [HANDOFF-STAGE-2.md](HANDOFF-STAGE-2.md)
 - Handoff Orang 3 (CRM): [HANDOFF-STAGE-3.md](HANDOFF-STAGE-3.md)
+- Alur pesanan Tahap 3: [STAGE-3-ORDER-FLOW.md](STAGE-3-ORDER-FLOW.md)
+- Checklist Tahap 3: [STAGE-3-CHECKLIST.md](STAGE-3-CHECKLIST.md)
+- Handoff Orang 4 (Pembayaran): [HANDOFF-STAGE-4.md](HANDOFF-STAGE-4.md)

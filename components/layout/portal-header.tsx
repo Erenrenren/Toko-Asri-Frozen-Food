@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Logo } from "@/components/brand/logo";
 import { LogoutButton } from "@/components/layout/logout-button";
+import { PortalNav } from "@/components/portal/portal-nav";
 import { Badge } from "@/components/ui/badge";
 import { ROLE_LABELS } from "@/lib/constants";
 import { getInitials } from "@/lib/format";
@@ -41,9 +42,12 @@ export function PortalHeader({ user }: PortalHeaderProps) {
         </div>
       </div>
       <div className="border-t border-brand-100 bg-brand-50/60">
-        <div className="container-page flex items-center gap-2 py-1.5 text-[11px] font-medium text-brand-800">
-          <Snowflake className="h-3.5 w-3.5" />
-          Portal pelanggan · katalog frozen food Toko Asri
+        <div className="container-page flex items-center justify-between gap-3 py-1.5 text-[11px] font-medium text-brand-800">
+          <PortalNav />
+          <span className="hidden items-center gap-2 sm:inline-flex">
+            <Snowflake className="h-3.5 w-3.5" />
+            Portal pelanggan Toko Asri
+          </span>
         </div>
       </div>
     </header>

@@ -521,3 +521,106 @@ export interface CustomerInteractionDTO {
   createdAt: string;
   updatedAt: string;
 }
+
+// ============================================================
+// Overview CRM (Tahap 3)
+// ============================================================
+
+export interface CrmTopCustomerDTO {
+  id: string;
+  name: string;
+  email: string;
+  customerType: CustomerType;
+  segment: CustomerSegment;
+  totalOrders: number;
+  totalSpent: number; // Rupiah
+  lastOrderAt: string | null;
+}
+
+export interface CrmOverviewDTO {
+  customers: CustomerSegmentSummaryDTO & {
+    /** Akun pelanggan yang dibuat dalam 30 hari terakhir. */
+    newLast30Days: number;
+    /** Pelanggan dengan ≥ 1 pesanan sah. */
+    buyers: number;
+    /** Pelanggan dengan ≥ 2 pesanan sah. */
+    repeatBuyers: number;
+    /** repeatBuyers / buyers dalam persen (0–100, dibulatkan). */
+    repeatRate: number;
+  };
+  orders: {
+    total: number;
+    byStatus: Record<OrderStatus, number>;
+    /** Nilai pesanan sah (paid/processing/completed) bulan berjalan. */
+    revenueThisMonth: number;
+    /** Rata-rata nilai pesanan sah sepanjang waktu (Rupiah, dibulatkan). */
+    averageOrderValue: number;
+  };
+  interactions: {
+    open: number;
+    inProgress: number;
+    /** Belum selesai dan jadwal follow-up sudah lewat/hari ini. */
+    followUpDue: number;
+  };
+  topCustomers: CrmTopCustomerDTO[];
+  generatedAt: string;
+}
+
+/** Baris ringkas daftar pesanan (GET /api/orders). Detail lengkap: OrderDTO. */
+export interface OrderListItemDTO {
+  id: string;
+  number: string;
+  status: OrderStatus;
+  customer: Pick<UserDTO, "id" | "name">;
+  itemCount: number;
+  totalQuantity: number;
+  subtotal: number;
+  shippingCost: number;
+  discountAmount: number;
+  totalAmount: number;
+  placedAt: string;
+  paidAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+}
+
+// ============================================================
+// Katalog portal & status pembayaran (Tahap 3, disambung Tahap 4)
+// ============================================================
+
+export type CatalogAvailability = "in_stock" | "low_stock" | "out_of_stock";
+
+export interface CatalogProductDTO {
+  id: string;
+  sku: string;
+  name: string;
+  category: ProductCategory;
+  description: string | null;
+  storageTemperature: number | null;
+  shelfLifeDays: number | null;
+  sellPrice: number; // Rupiah
+  unit: ProductUnit;
+  packSize: number | null;
+  /** Jumlah yang bisa dipesan saat ini (= stok tercatat, minimal 0). */
+  availableQty: number;
+  availability: CatalogAvailability;
+}
+
+/**
+ * Status pembayaran yang diturunkan dari status pesanan.
+ * Tahap 4 boleh menambah detail provider, tetapi tidak mengubah arti nilai ini.
+ */
+export type PaymentState = "unpaid" | "paid" | "cancelled";
+
+export interface OrderPaymentStatusDTO {
+  orderId: string;
+  orderNumber: string;
+  orderStatus: OrderStatus;
+  paymentState: PaymentState;
+  amount: number; // Rupiah = Order.totalAmount
+  paidAt: string | null;
+  /** false sampai Tahap 4 mendaftarkan payment hook. */
+  gatewayConfigured: boolean;
+  /** Halaman pembayaran provider; selalu null di Tahap 3. */
+  paymentUrl: string | null;
+}

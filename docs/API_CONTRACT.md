@@ -1,6 +1,6 @@
-# Kontrak API — Tahap 1 & 2
+# Kontrak API — Tahap 1–3
 
-Dokumen ini adalah **kontrak resmi** antara frontend dan seluruh modul Tahap 1–4. Jangan mengubah envelope, nama field, atau arti nilai tanpa koordinasi lintas tahap. Bagian 10 mendokumentasikan tambahan modul SCM Tahap 2; seluruh kontrak Tahap 1 tetap berlaku.
+Dokumen ini adalah **kontrak resmi** antara frontend dan seluruh modul Tahap 1–4. Jangan mengubah envelope, nama field, atau arti nilai tanpa koordinasi lintas tahap. Bagian 10 mendokumentasikan modul SCM Tahap 2 dan bagian 12 modul CRM & Pesanan Tahap 3; seluruh kontrak Tahap 1 tetap berlaku.
 
 - Base URL lokal: `http://localhost:3000`
 - Content-Type request: `application/json`
@@ -551,8 +551,8 @@ Aturan:
   "data": {
     "status": "ok",
     "app": "Toko Asri Frozen Food",
-    "stage": 2,
-    "timestamp": "2026-11-27T03:00:00.000Z"
+    "stage": 3,
+    "timestamp": "2026-11-29T03:00:00.000Z"
   }
 }
 ```
@@ -584,6 +584,16 @@ Aturan:
 | `GET /api/scm/stock`, `/api/scm/stock/:productId` | ✅ | ✅ | ❌ |
 | `GET /api/scm/batches` | ✅ | ✅ | ❌ |
 | `GET/POST /api/scm/stock-movements` | ✅ | ✅ | ❌ |
+| `GET /api/crm/overview` | ✅ | ✅ | ❌ |
+| `GET /api/crm/customers`, `GET/PATCH /api/crm/customers/:id` | ✅ | ✅ | ❌ |
+| `GET/POST /api/crm/customers/:id/interactions` | ✅ | ✅ | ❌ |
+| `PATCH /api/crm/interactions/:id` | ✅ | ✅ | ❌ |
+| `GET /api/orders`, `GET /api/orders/:id` | ✅ semua | ✅ semua | ✅ milik sendiri |
+| `POST /api/orders` (checkout) | ✅ atas nama pelanggan | ✅ atas nama pelanggan | ✅ untuk diri sendiri |
+| `PATCH /api/orders/:id/status` | ✅ semua transisi | ✅ semua transisi | ⚠️ hanya batal, milik sendiri, belum dibayar |
+| `GET/POST /api/payments/:orderId` | ✅ | ✅ | ✅ milik sendiri |
+| `GET /api/portal/catalog` | ✅ | ✅ | ✅ |
+| `GET/POST /api/portal/addresses` | ❌ | ❌ | ✅ milik sendiri |
 | `GET /api/health` | publik | publik | publik |
 
 ---
@@ -803,7 +813,239 @@ Aturan:
 | Tahap | Rencana endpoint | Status |
 | --- | --- | --- |
 | 2 | `/api/scm/suppliers`, `/api/scm/purchase-orders`, `/api/scm/stock-movements` | ✅ Tersedia |
-| 3 | `/api/crm/customers`, `/api/crm/loyalty`, `/api/crm/history` | Belum ada |
-| 4 | `/api/payments/checkout`, `/api/payments/webhooks`, `/api/payments/invoices` | Belum ada |
+| 3 | `/api/crm/**`, `/api/orders/**`, `/api/portal/**`, `/api/payments/:orderId` (placeholder) | ✅ Tersedia (bagian 12) |
+| 3 | `/api/crm/loyalty` (poin loyalty) | Tidak dikerjakan — di luar lingkup Tahap 3 final |
+| 4 | `/api/payments/webhooks/:provider`, integrasi gateway di `/api/payments/:orderId` | Belum ada (lihat `docs/HANDOFF-STAGE-4.md`) |
 
 Semua endpoint baru **wajib** memakai envelope, kode error, autentikasi, dan pagination yang sama seperti dokumen ini.
+
+---
+
+## 12. Modul CRM & Pesanan (Tahap 3)
+
+Semua endpoint memakai envelope, kode error, cookie sesi, dan pagination yang sama. Kontrak Tahap 1–2 tidak berubah; tambahan bersifat aditif.
+
+**Aturan privasi pelanggan:** untuk role `customer`, kepemilikan data **selalu** diambil dari sesi, bukan dari body/query. Pesanan, pembayaran, atau alamat milik pelanggan lain dibalas `404 NOT_FOUND` (bukan `403`) agar keberadaannya tidak bocor.
+
+### 12.1 Status pesanan
+
+| Status | Label | Arti |
+| --- | --- | --- |
+| `pending_payment` | Menunggu pembayaran | Pesanan dibuat, stok sudah dikunci |
+| `paid` | Sudah dibayar | Jurnal pemasukan ERP dibuat |
+| `processing` | Diproses | Disiapkan/dikirim |
+| `completed` | Selesai | Diterima pelanggan (status akhir) |
+| `cancelled` | Dibatalkan | Stok & batch dikembalikan, jurnal di-void (status akhir) |
+
+```text
+pending_payment → paid | cancelled
+paid            → processing | cancelled
+processing      → completed | cancelled
+completed, cancelled → (akhir)
+```
+
+Sumber aturan: `ORDER_STATUS_TRANSITIONS` di `lib/constants.ts`. Transisi tidak sah → `409 CONFLICT`.
+
+### 12.2 Pelanggan (admin/staff)
+
+| Method | Endpoint | Catatan |
+| --- | --- | --- |
+| GET | `/api/crm/customers` | Query: `search`, `type=rumah_tangga|reseller|rutin`, `segment=baru|aktif|repeat_buyer|dormant|vip`, `isActive=true|false`, `page`, `pageSize`. Response `CustomerDTO[]` + `meta` |
+| GET | `/api/crm/customers/:id` | `CustomerDetailDTO` (profil, alamat, statistik, 5 pesanan terakhir) |
+| PATCH | `/api/crm/customers/:id` | Body `{ "customerType": "reseller", "preferenceNotes": "Pesan rutin tiap Senin" }` |
+| GET | `/api/crm/customers/:id/interactions` | Query: `type`, `status`, `page`, `pageSize` |
+| POST | `/api/crm/customers/:id/interactions` | Catat keluhan/follow-up (lihat body di bawah) |
+| PATCH | `/api/crm/interactions/:id` | Ubah `status` (`open|in_progress|resolved`), `type`, `subject`, `notes`, `followUpAt` |
+| GET | `/api/crm/overview` | `CrmOverviewDTO` untuk dashboard CRM |
+
+Akun pelanggan (nama, email, aktif/nonaktif) tetap dikelola modul pengguna Tahap 1. Profil CRM (`CustomerProfile`) dibuat otomatis saat pertama dibutuhkan.
+
+**Body POST interaksi**
+
+```json
+{
+  "type": "complaint",
+  "subject": "Nugget diterima sudah mencair",
+  "notes": "Pelanggan minta penggantian.",
+  "orderId": "ord_id (opsional, harus milik pelanggan ini)",
+  "followUpAt": "2026-12-01T02:00:00.000Z"
+}
+```
+
+`type`: `complaint | follow_up | inquiry | feedback | other`. `orderId` milik pelanggan lain → `400`.
+
+**`CustomerDTO`**
+
+```json
+{
+  "id": "user_id",
+  "profileId": "profile_id | null",
+  "name": "Rina Wulandari",
+  "email": "rina@example.com",
+  "phone": "081234567890",
+  "isActive": true,
+  "customerType": "reseller",
+  "segment": "repeat_buyer",
+  "preferenceNotes": "Pesan rutin tiap Senin",
+  "primaryAddress": "CustomerAddressDTO | null",
+  "addresses": ["CustomerAddressDTO"],
+  "stats": {
+    "totalOrders": 3,
+    "completedOrders": 2,
+    "totalSpent": 865000,
+    "firstOrderAt": "2026-10-02T03:00:00.000Z",
+    "lastOrderAt": "2026-11-25T03:00:00.000Z",
+    "transactionCount": 3
+  },
+  "createdAt": "…",
+  "updatedAt": "…"
+}
+```
+
+- `stats` hanya menghitung **pesanan sah** (`paid`, `processing`, `completed`).
+- `segment` dihitung otomatis (`lib/services/crm/segmentation.ts`): belum belanja & akun ≤ 30 hari → `baru`; pesanan terakhir > 60 hari → `dormant`; belanja ≥ Rp2.000.000 dan ≥ 3 pesanan → `vip`; ≥ 2 pesanan → `repeat_buyer`; 1 pesanan ≤ 30 hari → `baru`; selain itu `aktif`.
+
+**`CrmOverviewDTO`**
+
+```json
+{
+  "customers": { "total": 6, "segments": { "baru": 1, "aktif": 1, "repeat_buyer": 2, "dormant": 1, "vip": 1 }, "newLast30Days": 2, "buyers": 5, "repeatBuyers": 3, "repeatRate": 60 },
+  "orders": { "total": 12, "byStatus": { "pending_payment": 2, "paid": 1, "processing": 1, "completed": 7, "cancelled": 1 }, "revenueThisMonth": 1450000, "averageOrderValue": 215000 },
+  "interactions": { "open": 2, "inProgress": 1, "followUpDue": 1 },
+  "topCustomers": [{ "id": "…", "name": "…", "email": "…", "customerType": "reseller", "segment": "vip", "totalOrders": 4, "totalSpent": 2300000, "lastOrderAt": "…" }],
+  "generatedAt": "…"
+}
+```
+
+### 12.3 Pesanan
+
+| Method | Endpoint | Catatan |
+| --- | --- | --- |
+| GET | `/api/orders` | Query: `search` (no. pesanan/nama/email), `status`, `customerId` (diabaikan untuk customer), `from`, `to`, `page`, `pageSize`. Response `OrderListItemDTO[]` + `meta` |
+| POST | `/api/orders` | Checkout → `201` + `OrderDTO` berstatus `pending_payment` |
+| GET | `/api/orders/:id` | `OrderDTO` lengkap (item, riwayat status) |
+| PATCH | `/api/orders/:id/status` | Body `{ "status": "paid", "note": "Transfer BCA" }`; `note` wajib untuk `cancelled` |
+
+**Body checkout**
+
+```json
+{
+  "customerId": "hanya untuk admin/staff; customer otomatis dari sesi",
+  "addressId": "opsional, default alamat utama",
+  "notes": "Kirim sore hari",
+  "items": [{ "productId": "prod_id", "quantity": 2 }],
+  "shippingCost": 10000,
+  "discountAmount": 0
+}
+```
+
+- Harga jual & HPP diambil dari katalog saat checkout (snapshot di `OrderItem`), bukan dari client.
+- `shippingCost`/`discountAmount` hanya boleh dikirim admin/staff; customer → `403`. Bila kosong: ongkir flat Rp10.000, gratis untuk subtotal ≥ Rp150.000 atau pelanggan `reseller`; diskon 0.
+- Produk yang sama tidak boleh muncul dua kali (`422`). Stok kurang → `400` dengan `details.items` berisi produk yang kurang.
+- Stok dikurangi **saat pesanan dibuat** lewat service SCM (FIFO batch, `StockMovement` `out`/`sale`). Pelanggan tanpa alamat → `400`.
+
+**`OrderDTO`**
+
+```json
+{
+  "id": "ord_id",
+  "number": "ORD-20261129-2F0803",
+  "status": "pending_payment",
+  "subtotal": 85000,
+  "shippingCost": 10000,
+  "discountAmount": 0,
+  "totalAmount": 95000,
+  "shippingName": "Rina",
+  "shippingPhone": "081234567890",
+  "shippingAddress": "Jl. Banjarsari No. 10, Tembalang, Semarang",
+  "notes": null,
+  "cancelReason": null,
+  "placedAt": "…", "paidAt": null, "completedAt": null, "cancelledAt": null,
+  "customer": { "id": "…", "name": "…", "email": "…", "phone": "…" },
+  "items": [{ "id": "…", "productId": "…", "sku": "NGT-001", "name": "Nugget Ayam Premium 500g", "quantity": 2, "unitPrice": 42500, "unitCost": 31000, "subtotal": 85000 }],
+  "history": [{ "id": "…", "fromStatus": null, "toStatus": "pending_payment", "note": "Pesanan dibuat.", "changedBy": null, "createdAt": "…" }],
+  "createdBy": null,
+  "createdAt": "…", "updatedAt": "…"
+}
+```
+
+**Efek setiap transisi status**
+
+| Ke status | Efek otomatis (satu transaksi database) |
+| --- | --- |
+| `paid` | `paidAt` diisi; jurnal `FinancialTransaction` income/sales dibuat sekali (`externalRef` = nomor pesanan, `customerId` terisi) |
+| `processing` | — |
+| `completed` | `completedAt` diisi; memastikan jurnal ada (tanpa duplikasi) |
+| `cancelled` | `cancelledAt` & `cancelReason` diisi; stok kembali (`StockMovement` `in`/`return`) termasuk sisa batch asal; jurnal pesanan di-void |
+
+Setiap perubahan menambah satu `OrderStatusHistory`. Dua permintaan bersamaan atas transisi yang sama → yang kedua `409`.
+
+### 12.4 Pembayaran (placeholder Tahap 4)
+
+| Method | Endpoint | Catatan |
+| --- | --- | --- |
+| GET | `/api/payments/:orderId` | `OrderPaymentStatusDTO` |
+| POST | `/api/payments/:orderId` | Mulai pembayaran online. Tahap 3: selalu `500 INTERNAL_ERROR` "Pembayaran online belum dikonfigurasi" karena payment hook belum didaftarkan |
+
+```json
+{
+  "orderId": "…",
+  "orderNumber": "ORD-20261129-2F0803",
+  "orderStatus": "pending_payment",
+  "paymentState": "unpaid",
+  "amount": 95000,
+  "paidAt": null,
+  "gatewayConfigured": false,
+  "paymentUrl": null
+}
+```
+
+`paymentState`: `unpaid` (pending_payment), `paid` (paid/processing/completed), `cancelled`.
+
+### 12.5 Portal pelanggan
+
+| Method | Endpoint | Catatan |
+| --- | --- | --- |
+| GET | `/api/portal/catalog` | Produk aktif. Query: `search`, `category`, `inStock=true`. Response `CatalogProductDTO[]` (tanpa pagination, tanpa HPP) |
+| GET | `/api/portal/addresses` | Alamat milik customer yang login |
+| POST | `/api/portal/addresses` | Tambah alamat; alamat pertama otomatis utama |
+
+```json
+{
+  "id": "prod_id", "sku": "NGT-001", "name": "Nugget Ayam Premium 500g", "category": "nugget",
+  "description": "…", "storageTemperature": -18, "shelfLifeDays": 180,
+  "sellPrice": 42500, "unit": "pack", "packSize": 500,
+  "availableQty": 48, "availability": "in_stock"
+}
+```
+
+`availability`: `out_of_stock` (stok 0), `low_stock` (≤ stok minimum), `in_stock`.
+
+**Body alamat**
+
+```json
+{ "label": "Rumah", "recipientName": "Rina", "phone": "081234567890", "addressLine": "Jl. Banjarsari No. 10", "district": "Tembalang", "city": "Semarang", "postalCode": "50275", "notes": "Pagar hijau", "isPrimary": false }
+```
+
+### 12.6 Contoh `curl` alur pesanan
+
+```bash
+# Login pelanggan
+curl -c cust.txt -H "Content-Type: application/json" \
+  -d '{"email":"pelanggan@tokosasri.id","password":"Customer123!"}' \
+  http://localhost:3000/api/auth/login
+
+# Katalog & checkout
+curl -b cust.txt http://localhost:3000/api/portal/catalog
+curl -b cust.txt -H "Content-Type: application/json" \
+  -d '{"items":[{"productId":"PRODUCT_ID","quantity":2}]}' \
+  http://localhost:3000/api/orders
+
+# Admin konfirmasi pembayaran manual
+curl -c admin.txt -H "Content-Type: application/json" \
+  -d '{"email":"admin@tokosasri.id","password":"Admin123!"}' \
+  http://localhost:3000/api/auth/login
+curl -b admin.txt -X PATCH -H "Content-Type: application/json" \
+  -d '{"status":"paid","note":"Transfer BCA"}' \
+  http://localhost:3000/api/orders/ORDER_ID/status
+```
