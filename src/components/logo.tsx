@@ -15,7 +15,7 @@ export function LogoMark({ ukuran = 40, className = '' }: { ukuran?: number; cla
 
 export function Logo({ ukuran = 40, teks = true, terang = false }: { ukuran?: number; teks?: boolean; terang?: boolean }) {
   return (
-    <span className="inline-flex items-center gap-3">
+    <span className="inline-flex items-center gap-2">
       <LogoMark ukuran={ukuran} />
       {teks && (
         <span className="leading-tight">
