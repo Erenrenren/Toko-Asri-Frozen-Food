@@ -1,0 +1,5 @@
+# Variabel lokal untuk `npm run preview` (wrangler dev).
+# Salin menjadi `.dev.vars` lalu isi nilainya (jangan di-commit).
+NEXTJS_ENV=development
+NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=isi-dengan-anon-public-key
