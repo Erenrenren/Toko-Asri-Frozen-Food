@@ -55,7 +55,7 @@ function Panel({ judul, ikon, tautan, galat, children, className = '', indeks = 
   judul: string; ikon?: ReactNode; tautan?: { href: string; label: string }; galat?: string; children: ReactNode; className?: string; indeks?: number
 }) {
   return (
-    <section className={`reveal rounded-2xl border border-border bg-surface p-4 shadow-card md:p-6 ${className}`} style={{ '--i': indeks } as React.CSSProperties}>
+    <section className={`reveal min-w-0 rounded-2xl border border-border bg-surface p-4 shadow-card md:p-6 ${className}`} style={{ '--i': indeks } as React.CSSProperties}>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-title text-text-primary">
           {ikon && <span aria-hidden className="text-action-primary">{ikon}</span>}
