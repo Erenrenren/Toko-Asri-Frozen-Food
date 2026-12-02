@@ -14,6 +14,10 @@
       "service": "toko-asri-frozen-food"
     }
   ],
+  "vars": {
+    "NEXT_PUBLIC_SUPABASE_URL": "https://kydmexlvnsepkejklhqm.supabase.co",
+    "NEXT_PUBLIC_SUPABASE_ANON_KEY": "sb_publishable_Esjlv_sene_TwLHhjrGDzQ_tAyl06I1"
+  },
   "observability": {
     "enabled": true
   }
