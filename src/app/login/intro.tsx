@@ -51,8 +51,8 @@ export function IntroLogin() {
       <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/15 blur-3xl" />
       <div className="relative flex flex-col items-center px-6 text-center">
         <div className="animate-intro-logo"><LogoMark ukuran={104} /></div>
-        <h1 className="animate-intro-logo mt-6 text-display font-bold tracking-tight text-white md:text-4xl">Toko Asri</h1>
-        <p className="animate-intro-tag mt-3 text-caption font-semibold uppercase tracking-[0.14em] text-brand-200 md:text-body-sm">Fresh Quality, Frozen Convenience</p>
+        <h1 className="animate-intro-logo mt-6 text-display font-bold tracking-tight text-white">Toko Asri</h1>
+        <p className="animate-intro-tag mt-4 text-caption font-semibold uppercase tracking-[0.14em] text-brand-200 md:text-body-sm">Fresh Quality, Frozen Convenience</p>
         <div aria-hidden className="mt-10 h-1 w-48 overflow-hidden rounded-full bg-white/15">
           <div className="animate-intro-bar h-full origin-left rounded-full bg-gradient-to-r from-brand-300 to-white" />
         </div>

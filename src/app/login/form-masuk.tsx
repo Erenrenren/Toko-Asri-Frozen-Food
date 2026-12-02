@@ -5,7 +5,7 @@ import { CircleAlert, Eye, EyeOff, LoaderCircle, Lock, Mail } from 'lucide-react
 import { login } from './actions'
 
 const kolom =
-  'block min-h-12 w-full rounded-xl border border-border bg-surface py-2 pl-11 pr-4 text-body-sm text-text-primary shadow-xs transition md:min-h-11 ' +
+  'block min-h-12 w-full rounded-xl border border-border bg-surface py-2 pl-12 pr-4 text-body-sm text-text-primary shadow-xs transition md:min-h-10 ' +
   'placeholder:text-text-secondary/70 focus-visible:border-action-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/25 ' +
   'disabled:bg-surface-muted disabled:text-text-secondary'
 
