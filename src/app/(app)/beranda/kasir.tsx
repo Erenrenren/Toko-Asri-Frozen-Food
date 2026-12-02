@@ -55,7 +55,7 @@ export async function BerandaKasir({ nama }: { nama: string }) {
           )}
           {baris.slice(0, 5).map((s) => (
             <tr key={s.id} className="odd:bg-surface-muted/40">
-              <td className="whitespace-nowrap px-4 py-4 font-mono text-caption text-text-secondary">#{s.nomor}</td>
+              <td className="whitespace-nowrap px-4 py-4 tabular text-caption text-text-secondary">#{s.nomor}</td>
               <td className="tabular whitespace-nowrap px-4 py-4 text-body-sm text-text-secondary">{waktu.format(new Date(s.created_at))}</td>
               <td className="whitespace-nowrap px-4 py-4 text-body-sm text-text-primary">{NAMA_METODE[s.metode]}</td>
               <td className="tabular whitespace-nowrap px-4 py-4 text-right text-body-sm font-semibold text-text-primary">{formatRupiah(Number(s.total))}</td>

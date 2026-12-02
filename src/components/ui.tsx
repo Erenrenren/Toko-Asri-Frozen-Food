@@ -137,7 +137,7 @@ export function Select({ className = '', children, ...props }: SelectHTMLAttribu
 }
 
 export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`${inputCls} min-h-24 py-3 ${className}`} {...props} />
+  return <textarea className={`${inputCls} min-h-24 py-2 ${className}`} {...props} />
 }
 
 /* ---------- Pesan / alert ---------- */

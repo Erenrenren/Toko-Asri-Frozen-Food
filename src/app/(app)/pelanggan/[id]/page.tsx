@@ -155,7 +155,7 @@ export default async function PelangganDetailPage({ params }: { params: Promise<
           {riwayat.length === 0 && <BarisKosong colSpan={7}>Belum ada transaksi.</BarisKosong>}
           {riwayat.map((s) => (
             <tr key={s.sale_id}>
-              <td className="tabular px-4 py-2 text-right font-mono text-caption">#{s.nomor}</td>
+              <td className="tabular px-4 py-2 text-right text-caption">#{s.nomor}</td>
               <td className="tabular px-4 py-2 text-right">{waktu.format(new Date(s.waktu))}</td>
               <td className="px-4 py-2">{NAMA_METODE[s.metode]}</td>
               <td className="tabular px-4 py-2 text-right">{s.jumlah_item}</td>

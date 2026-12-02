@@ -13,8 +13,8 @@ export function SkeletonHalaman({ kpi = 4, baris = 6 }: { kpi?: number; baris?: 
           {Array.from({ length: kpi }).map((_, i) => (
             <div key={i} className="rounded-2xl border border-border bg-surface p-6 shadow-card">
               <Skeleton className="h-4 w-24" />
-              <Skeleton className="mt-3 h-8 w-36" />
-              <Skeleton className="mt-3 h-3 w-28" />
+              <Skeleton className="mt-2 h-8 w-36" />
+              <Skeleton className="mt-2 h-3 w-28" />
             </div>
           ))}
         </div>
@@ -43,9 +43,9 @@ export function SkeletonPos() {
           {Array.from({ length: 12 }).map((_, i) => (
             <div key={i} className="rounded-2xl border border-border bg-surface p-4 shadow-card">
               <Skeleton className="size-10 rounded-xl" />
-              <Skeleton className="mt-3 h-4 w-3/4" />
+              <Skeleton className="mt-2 h-4 w-3/4" />
               <Skeleton className="mt-2 h-5 w-1/2" />
-              <Skeleton className="mt-3 h-3 w-1/3" />
+              <Skeleton className="mt-2 h-3 w-1/3" />
             </div>
           ))}
         </div>
