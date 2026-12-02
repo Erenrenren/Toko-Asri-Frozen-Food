@@ -27,19 +27,19 @@ export const inputCls =
   `disabled:bg-surface-muted disabled:text-text-secondary`
 
 export const btnCls =
-  tombolDasar + ' min-h-12 rounded-xl bg-action-primary px-5 text-label text-white shadow-xs hover:bg-action-primary-hover active:scale-[0.99] md:min-h-11'
+  tombolDasar + ' min-h-12 rounded-xl bg-action-primary px-6 text-label text-white shadow-xs hover:bg-action-primary-hover active:scale-[0.99] md:min-h-11'
 
 export const btnGhostCls =
-  tombolDasar + ' min-h-11 rounded-lg border border-border bg-surface px-3 text-caption text-text-primary hover:border-brand-300 hover:bg-action-soft hover:text-action-primary md:min-h-9'
+  tombolDasar + ' min-h-11 rounded-lg border border-border bg-surface px-4 text-caption text-text-primary hover:border-brand-300 hover:bg-action-soft hover:text-action-primary md:min-h-9'
 
 export const btnSoftCls =
   tombolDasar + ' min-h-11 rounded-xl bg-action-soft px-4 text-label text-action-primary hover:bg-brand-100'
 
 export const btnWaCls =
-  tombolDasar + ' min-h-11 rounded-lg border border-mint-100 bg-mint-50 px-3 text-caption text-mint-700 hover:bg-mint-100 md:min-h-9'
+  tombolDasar + ' min-h-11 rounded-lg border border-mint-100 bg-mint-50 px-4 text-caption text-mint-700 hover:bg-mint-100 md:min-h-9'
 
 export const btnDangerCls =
-  tombolDasar + ' min-h-11 rounded-lg border border-status-error/25 bg-surface px-3 text-caption text-status-error hover:bg-status-error-soft md:min-h-9'
+  tombolDasar + ' min-h-11 rounded-lg border border-status-error/25 bg-surface px-4 text-caption text-status-error hover:bg-status-error-soft md:min-h-9'
 
 /* ---------- Tombol dengan varian lengkap ---------- */
 
@@ -57,8 +57,8 @@ const VARIAN: Record<VarianTombol, string> = {
 }
 
 const UKURAN: Record<UkuranTombol, string> = {
-  sm: 'min-h-9 rounded-lg px-3 text-caption',
-  md: 'min-h-12 rounded-xl px-5 text-label md:min-h-11',
+  sm: 'min-h-9 rounded-lg px-4 text-caption',
+  md: 'min-h-12 rounded-xl px-6 text-label md:min-h-11',
   lg: 'min-h-14 rounded-xl px-6 text-body',
 }
 
@@ -119,10 +119,10 @@ export function Field({
   label, children, hint, error, htmlFor,
 }: { label: string; children: ReactNode; hint?: string; error?: string; htmlFor?: string }) {
   return (
-    <label htmlFor={htmlFor} className="block space-y-1.5 text-label text-text-primary">
+    <label htmlFor={htmlFor} className="block space-y-1 text-label text-text-primary">
       <span>{label}</span>
       {children}
-      {error ? <span className="flex items-start gap-1.5 text-caption font-medium text-status-error"><CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />{error}</span> : null}
+      {error ? <span className="flex items-start gap-1 text-caption font-medium text-status-error"><CircleAlert aria-hidden className="size-4 shrink-0" />{error}</span> : null}
       {!error && hint ? <span className="block text-caption font-normal text-text-secondary">{hint}</span> : null}
     </label>
   )
@@ -148,16 +148,16 @@ export function Alert({ error, ok, judul, aksi }: { error?: string; ok?: string;
   return (
     <div
       role={gagal ? 'alert' : 'status'}
-      className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-body-sm animate-fade-in ${
+      className={`flex items-start gap-4 rounded-xl border px-4 py-2 text-body-sm animate-fade-in ${
         gagal
           ? 'border-status-error/25 bg-status-error-soft text-status-error'
           : 'border-mint-100 bg-mint-50 text-mint-700'
       }`}
     >
-      {gagal ? <CircleAlert aria-hidden className="mt-0.5 size-5 shrink-0" /> : <CircleCheck aria-hidden className="mt-0.5 size-5 shrink-0" />}
-      <div className="min-w-0 flex-1">
+      {gagal ? <CircleAlert aria-hidden className="size-5 shrink-0" /> : <CircleCheck aria-hidden className="size-5 shrink-0" />}
+      <div className="min-w-0 flex-1 py-2">
         {judul && <p className="font-semibold">{judul}</p>}
-        <p className={judul ? 'mt-0.5' : ''}>{error ?? ok}</p>
+        <p className={judul ? 'mt-1' : ''}>{error ?? ok}</p>
       </div>
       {aksi}
     </div>
@@ -185,7 +185,7 @@ export function PageHeader({
 
 export function SectionTitle({ children, keterangan, aksi }: { children: ReactNode; keterangan?: ReactNode; aksi?: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
         <h2 className="text-h2 text-text-primary">{children}</h2>
         {keterangan && <p className="mt-1 text-body-sm text-text-secondary">{keterangan}</p>}
@@ -213,7 +213,7 @@ export function Table({
   return (
     <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card">
       {caption && (
-        <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-muted/60 px-4 py-3 text-body-sm text-text-secondary md:px-6">
+        <div className="flex items-center justify-between gap-4 border-b border-border bg-surface-muted/60 px-4 py-2 text-body-sm text-text-secondary md:px-6">
           <span>{caption}</span>
           <span className="hidden text-caption md:inline">Geser ke samping untuk melihat semua kolom →</span>
         </div>
@@ -271,7 +271,7 @@ const NADA: Record<NadaLencana, { badge: string; titik: string }> = {
 export function Badge({ nada = 'netral', children, titik = true, ikon }: { nada?: NadaLencana; children: ReactNode; titik?: boolean; ikon?: ReactNode }) {
   const n = NADA[nada]
   return (
-    <span className={`inline-flex min-h-6 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-caption font-semibold ring-1 ring-inset ${n.badge}`}>
+    <span className={`inline-flex min-h-6 items-center gap-2 whitespace-nowrap rounded-lg px-2 text-caption font-semibold ring-1 ring-inset ${n.badge}`}>
       {ikon ? <span aria-hidden className="shrink-0">{ikon}</span> : titik ? <span aria-hidden className={`size-1.5 rounded-full ${n.titik}`} /> : null}
       {children}
     </span>
@@ -337,11 +337,11 @@ export function KpiCard({
     bahaya: 'bg-stock-out-soft text-stock-out',
   }[nada]
   return (
-    <div className="reveal group rounded-2xl border border-border bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-6" style={{ '--i': indeks } as React.CSSProperties}>
+    <div className="reveal group rounded-2xl border border-border bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-1 hover:shadow-pop md:p-6" style={{ '--i': indeks } as React.CSSProperties}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <div className="text-caption font-semibold uppercase tracking-wide text-text-secondary">{judul}</div>
-          <div className="tabular mt-2 truncate text-2xl font-bold tracking-tight text-text-primary md:text-[2rem] md:leading-10">{nilai}</div>
+          <div className="tabular mt-2 truncate text-h1 font-bold tracking-tight text-text-primary md:text-display">{nilai}</div>
         </div>
         <span aria-hidden className={`grid size-12 shrink-0 place-items-center rounded-xl transition group-hover:scale-105 ${warna}`}>{ikon}</span>
       </div>
@@ -355,9 +355,9 @@ export const StatCard = KpiCard
 export function Stat({ judul, children, nada = 'netral' }: { judul: ReactNode; children: ReactNode; nada?: 'netral' | 'sukses' | 'peringatan' | 'bahaya' }) {
   const warna = { netral: 'text-text-primary', sukses: 'text-stock-available', peringatan: 'text-stock-low', bahaya: 'text-stock-out' }[nada]
   return (
-    <div className="rounded-2xl border border-border bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-6">
+    <div className="rounded-2xl border border-border bg-surface p-4 shadow-card transition duration-200 hover:-translate-y-1 hover:shadow-pop md:p-6">
       <div className="text-caption font-semibold uppercase tracking-wide text-text-secondary">{judul}</div>
-      <div className={`tabular mt-2 text-2xl font-bold tracking-tight md:text-[2rem] md:leading-10 ${warna}`}>{children}</div>
+      <div className={`tabular mt-2 text-h1 font-bold tracking-tight md:text-display ${warna}`}>{children}</div>
     </div>
   )
 }
@@ -380,7 +380,7 @@ export function Pagination({
   const sebelumnya = Math.max(1, halaman - 1)
   const berikutnya = Math.min(jumlahHalaman, halaman + 1)
   return (
-    <nav aria-label="Navigasi halaman" className="flex flex-wrap items-center justify-between gap-3 text-body-sm text-text-secondary">
+    <nav aria-label="Navigasi halaman" className="flex flex-wrap items-center justify-between gap-4 text-body-sm text-text-secondary">
       <span>Halaman {halaman} dari {jumlahHalaman}</span>
       <div className="flex items-center gap-2">
         <a href={buatHref(sebelumnya)} aria-disabled={halaman === 1} className={btnGhostCls + (halaman === 1 ? ' pointer-events-none opacity-50' : '')}>Sebelumnya</a>
