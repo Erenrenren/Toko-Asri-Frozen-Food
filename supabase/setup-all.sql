@@ -1,9 +1,7 @@
 -- ============================================================================
 -- Toko Asri - setup lengkap untuk proyek Supabase BARU (demo).
--- File ini adalah gabungan otomatis dari seluruh migration + seed.
--- Cara pakai: Supabase Dashboard -> SQL Editor -> New query -> tempel -> Run.
+-- Gabungan seluruh migration + seed. Tempel di SQL Editor lalu Run.
 -- PERINGATAN: bagian seed menghapus data transaksi/pelanggan yang ada.
--- Jangan jalankan ulang di proyek yang datanya ingin dipertahankan.
 -- ============================================================================
 
 
@@ -1232,7 +1230,6 @@ end $$;
 -- >>> seed.sql >>>
 -- Toko Asri Â· data contoh SCM (aman dijalankan ulang; menghapus data SCM lama).
 -- Jalankan SETELAH migration, di proyek Supabase DEMO (bukan produksi).
-begin;
 
 delete from sale_items;                -- riwayat penjualan dulu (mereferensikan batch dan produk)
 delete from sales;
@@ -1399,4 +1396,3 @@ from (select customer_id, sum(poin)::int as poin, sum(total) as tot, count(*)::i
       from sales where customer_id is not null group by customer_id) x
 where x.customer_id = c.id;
 
-commit;
