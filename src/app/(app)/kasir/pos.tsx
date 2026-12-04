@@ -3,17 +3,23 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { formatRupiah } from '@/lib/format'
 import { kembalian, keItemCheckout, sinkronKeranjang, tambah, total, ubahQty, type BarisKeranjang } from '@/lib/pos-cart'
-import { Banknote, Landmark, LoaderCircle, Minus, Plus, QrCode, Search, ShoppingCart, Trash2, UserPlus, X } from 'lucide-react'
-import { btnGhostCls, inputCls, btnSoftCls, btnCls } from '@/components/ui'
+import { Banknote, Landmark, Minus, Plus, QrCode, Search, ShoppingCart, Trash2, UserPlus, X } from 'lucide-react'
+import {
+  Alert, Badge, Button, EmptyState, IconButton, LencanaTier, btnGhostCls, btnSoftCls,
+  inputCls, nadaStok, pilCls,
+} from '@/components/ui'
 import { inisial } from '@/lib/nav'
 import { poinDari } from '@/lib/loyalty'
 import { saringPelanggan } from '@/lib/pelanggan'
 import { bisaBayar as bolehBayar, buatPenjaga } from '@/lib/pos-guard'
-import { LencanaTier } from '@/components/ui'
 import { bayar, tambahPelangganCepat, type PelangganPos } from './actions'
 
 export type ProdukPos = { id: string; sku: string; nama: string; satuan: string; harga: number; stokLayak: number }
 type Metode = 'tunai' | 'qris' | 'transfer'
+
+// Ambang ini hanya memilih nada lencana; tidak mengubah data stok maupun aturan penjualan.
+const statusStok = (p: ProdukPos): 'tersedia' | 'terbatas' | 'habis' =>
+  p.stokLayak <= 0 ? 'habis' : p.stokLayak <= 10 ? 'terbatas' : 'tersedia'
 
 export function Pos({ produk, pelanggan }: { produk: ProdukPos[]; pelanggan: PelangganPos[] }) {
   const router = useRouter()
@@ -131,58 +137,82 @@ export function Pos({ produk, pelanggan }: { produk: ProdukPos[]; pelanggan: Pel
   ]
 
   return (
-    <div className="grid items-start gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_26rem] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_28rem]">
-      {/* ===== Kolom kiri: produk ===== */}
-      <section aria-label="Produk" className="space-y-4">
-        <div className="sticky top-16 z-20 -mx-1 bg-ice/90 px-1 py-2 backdrop-blur">
+    <div className="grid items-start gap-8 pb-16 lg:grid-cols-[minmax(0,1fr)_24rem] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_28rem]">
+      {/* ===== Kolom kiri: katalog produk ===== */}
+      <section aria-label="Daftar produk" className="min-w-0 space-y-6">
+        <div className="sticky top-16 z-20 -mx-2 bg-bg/95 px-2 py-2 backdrop-blur">
           <div className="relative">
-            <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-slate-400" />
-            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama atau SKU…" className="block h-12 w-full rounded-2xl border border-slate-200 bg-white pl-12 pr-12 text-base shadow-card transition placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:shadow-glow" aria-label="Cari produk" />
+            <Search aria-hidden className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-text-secondary" />
+            <input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari nama atau SKU…" className={inputCls + ' h-12 !pl-12 !pr-12'} aria-label="Cari produk" />
             {cari && (
-              <button type="button" onClick={() => setCari('')} aria-label="Hapus pencarian" className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X aria-hidden className="size-4" /></button>
+              <button type="button" onClick={() => setCari('')} aria-label="Hapus pencarian" className="absolute right-2 top-1/2 grid size-11 -translate-y-1/2 place-items-center rounded-xl text-text-secondary transition hover:bg-action-soft hover:text-action-primary"><X aria-hidden className="size-4" /></button>
             )}
           </div>
+          <p className="mt-2 px-2 text-caption text-text-secondary">
+            <span className="tabular">{tampil.length}</span> produk ditemukan · ketuk kartu untuk menambah
+          </p>
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4">
+
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
           {tampil.map((p) => {
             const habis = p.stokLayak <= 0
             const qty = qtyDiKeranjang(p.id)
             const penuh = qty >= p.stokLayak
+            const s = statusStok(p)
             return (
               <button key={p.id} type="button" disabled={habis || penuh}
                 onClick={() => setKeranjang((k) => tambah(k, { productId: p.id, nama: p.nama, harga: p.harga, stokLayak: p.stokLayak }))}
-                className={`group relative flex min-h-[7.5rem] flex-col rounded-2xl border bg-white p-3.5 text-left shadow-card transition duration-150 hover:-translate-y-0.5 hover:shadow-pop active:scale-[0.97] disabled:cursor-not-allowed disabled:hover:translate-y-0 disabled:hover:shadow-card ${
-                  qty > 0 ? 'border-brand-400 ring-2 ring-brand-200' : 'border-slate-200/80 hover:border-brand-300'
-                } ${habis ? 'opacity-55' : ''}`}>
-                <span aria-hidden className="mb-2 grid size-9 place-items-center rounded-xl bg-brand-50 text-xs font-bold text-brand-700 transition group-hover:bg-brand-100">{inisial(p.nama)}</span>
-                <span className="line-clamp-2 text-sm font-semibold leading-snug text-slate-900">{p.nama}</span>
-                <span className="tabular mt-1 font-bold text-brand-700">{formatRupiah(p.harga)}</span>
-                <span className={`mt-auto pt-2 text-xs ${habis ? 'font-semibold text-red-600' : 'text-slate-500'}`}>{habis ? 'Stok habis' : penuh ? 'Maksimum di keranjang' : `Stok ${p.stokLayak} ${p.satuan}`}</span>
-                {qty > 0 && <span className="absolute right-2.5 top-2.5 grid min-w-6 place-items-center rounded-full bg-brand-600 px-1.5 text-xs font-bold text-white shadow-sm animate-scale-in">{qty}</span>}
+                className={`group relative flex min-w-0 flex-col gap-2 rounded-2xl border bg-surface p-4 text-left shadow-card transition duration-150 hover:-translate-y-0.5 hover:shadow-pop active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0 disabled:hover:shadow-card ${
+                  qty > 0 ? 'border-action-primary ring-2 ring-action-soft' : 'border-border hover:border-brand-300'
+                }`}>
+                <span aria-hidden className="grid size-10 place-items-center rounded-xl bg-action-soft text-caption font-bold text-action-primary transition group-hover:bg-brand-100">{inisial(p.nama)}</span>
+                {qty > 0 && <span className="tabular animate-scale-in absolute right-2 top-2 grid min-h-6 min-w-6 place-items-center rounded-full bg-action-primary px-2 text-caption font-bold text-white">{qty}</span>}
+                <span className="line-clamp-2 text-body-sm font-semibold text-text-primary">{p.nama}</span>
+                <span className="tabular text-title font-bold text-action-primary">{formatRupiah(p.harga)}</span>
+                <span className="mt-auto block space-y-2">
+                  <span className="tabular block text-caption text-text-secondary">Stok {p.stokLayak} {p.satuan}</span>
+                  <span className="flex items-center justify-between gap-2">
+                    <Badge nada={nadaStok(s)}>{s === 'habis' ? 'Stok habis' : s === 'terbatas' ? 'Terbatas' : 'Tersedia'}</Badge>
+                    <span className="inline-flex items-center gap-2 text-caption font-semibold text-action-primary">
+                      {habis ? 'Habis' : penuh ? 'Maks' : 'Tambah'}
+                      <Plus aria-hidden className="size-4" />
+                    </span>
+                  </span>
+                </span>
               </button>
             )
           })}
-          {tampil.length === 0 && <p className="col-span-full rounded-2xl border border-dashed border-slate-300 bg-white/60 p-8 text-center text-sm text-slate-500">Produk tidak ditemukan.</p>}
+          {tampil.length === 0 && (
+            <div className="col-span-full">
+              <EmptyState judul="Produk tidak ditemukan" teks="Coba kata kunci lain atau kosongkan kolom pencarian." ikon={<Search className="size-6" />} />
+            </div>
+          )}
         </div>
       </section>
 
       {/* ===== Kolom kanan: keranjang ===== */}
-      <aside id="keranjang" aria-label="Keranjang" className="space-y-4 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-pop lg:sticky lg:top-20 md:p-5">
-        <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900"><ShoppingCart aria-hidden className="size-5 text-brand-600" />Keranjang{jumlahItem > 0 && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700">{jumlahItem} item</span>}</h2>
-          {keranjang.length > 0 && <button type="button" onClick={kosongkan} className={btnGhostCls}>Kosongkan keranjang</button>}
+      <aside id="keranjang" aria-label="Keranjang" className="min-w-0 space-y-6 rounded-2xl border border-border bg-surface p-4 shadow-card md:p-6 lg:sticky lg:top-20">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 className="flex items-center gap-2 text-h2 text-text-primary"><ShoppingCart aria-hidden className="size-5 text-action-primary" />Keranjang</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge nada={jumlahItem > 0 ? 'info' : 'netral'}><span className="tabular">{jumlahItem} item</span></Badge>
+            {keranjang.length > 0 && <button type="button" onClick={kosongkan} className={btnGhostCls}>Kosongkan</button>}
+          </div>
         </div>
 
         {/* Pelanggan */}
-        <div className="space-y-2 rounded-xl bg-slate-50 p-3 text-sm">
-          <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">Pelanggan</div>
+        <div className="space-y-4 rounded-xl bg-surface-muted p-4">
+          <p className="text-caption font-semibold uppercase tracking-wide text-text-secondary">Pelanggan</p>
           {terpilih ? (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-3">
-                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-sm font-bold text-white">{inisial(terpilih.nama)}</span>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-full bg-action-soft text-body-sm font-bold text-action-primary">{inisial(terpilih.nama)}</span>
                 <div className="min-w-0">
-                  <div className="truncate font-semibold text-slate-900">{terpilih.nama} <LencanaTier tier={terpilih.tier} /></div>
-                  <div className="text-xs text-slate-500">{terpilih.poin} poin{totalBayar > 0 ? ` · transaksi ini +${poinDari(totalBayar)} poin` : ''}</div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="truncate text-body-sm font-semibold text-text-primary">{terpilih.nama}</span>
+                    <LencanaTier tier={terpilih.tier} />
+                  </div>
+                  <p className="tabular text-caption text-text-secondary">{terpilih.poin} poin{totalBayar > 0 ? ` · transaksi ini +${poinDari(totalBayar)} poin` : ''}</p>
                 </div>
               </div>
               <button type="button" className={btnGhostCls} onClick={() => setPelangganId(null)}>Ganti</button>
@@ -190,106 +220,141 @@ export function Pos({ produk, pelanggan }: { produk: ProdukPos[]; pelanggan: Pel
           ) : (
             <>
               {pelangganHilang && (
-                <div role="alert" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-2.5 text-xs text-amber-800">
-                  <p>Pelanggan yang dipilih tidak lagi tersedia (mungkin dinonaktifkan). Tombol Bayar dinonaktifkan sampai Anda memilih pelanggan lain atau memilih tamu.</p>
-                  <button type="button" className={btnGhostCls} onClick={() => setPelangganId(null)}>Lanjutkan sebagai tamu</button>
-                </div>
+                <Alert
+                  judul="Pelanggan tidak tersedia"
+                  error="Pelanggan yang dipilih sudah tidak aktif. Pilih pelanggan lain atau lanjut sebagai tamu sebelum membayar."
+                  aksi={<button type="button" className={btnGhostCls} onClick={() => setPelangganId(null)}>Lanjutkan sebagai tamu</button>}
+                />
               )}
-              <input value={cariPelanggan} onChange={(e) => setCariPelanggan(e.target.value)} placeholder="Cari nama atau telepon… (kosong = tamu)" className={inputCls + ' mt-0'} aria-label="Cari pelanggan" />
+              <input value={cariPelanggan} onChange={(e) => setCariPelanggan(e.target.value)} placeholder="Cari nama atau telepon… (kosong = tamu)" className={inputCls} aria-label="Cari pelanggan" />
               {hasilCari.length > 0 && (
-                <ul className="divide-y divide-slate-100 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <ul className="scrollbar-slim max-h-60 divide-y divide-border overflow-y-auto rounded-xl border border-border bg-surface">
                   {hasilCari.map((p) => (
-                    <li key={p.id}><button type="button" onClick={() => { setPelangganId(p.id); setCariPelanggan('') }} className="flex min-h-11 w-full items-center justify-between gap-2 px-3 py-2 text-left transition hover:bg-brand-50">
-                      <span className="min-w-0 truncate">{p.nama}<span className="ml-2 text-xs text-slate-500">{p.telepon ?? ''}</span></span><LencanaTier tier={p.tier} />
-                    </button></li>
+                    <li key={p.id}>
+                      <button type="button" onClick={() => { setPelangganId(p.id); setCariPelanggan('') }} className="flex min-h-12 w-full items-center justify-between gap-4 px-4 py-2 text-left transition hover:bg-action-soft">
+                        <span className="min-w-0 truncate text-body-sm text-text-primary">{p.nama}<span className="tabular ml-2 text-caption text-text-secondary">{p.telepon ?? ''}</span></span>
+                        <LencanaTier tier={p.tier} />
+                      </button>
+                    </li>
                   ))}
                 </ul>
               )}
-              {cariPelanggan.trim() !== '' && hasilCari.length === 0 && <p className="text-xs text-slate-500">Tidak ditemukan.</p>}
+              {cariPelanggan.trim() !== '' && hasilCari.length === 0 && (
+                <p className="text-caption text-text-secondary">Pelanggan tidak ditemukan. Bisa didaftarkan sebagai pelanggan baru.</p>
+              )}
               {!formBaru ? (
-                <button type="button" className={btnGhostCls} onClick={() => { setFormBaru(true); setNamaBaru(cariPelanggan.trim()) }}><UserPlus aria-hidden className="size-3.5" />Pelanggan baru</button>
+                <button type="button" className={btnGhostCls} onClick={() => { setFormBaru(true); setNamaBaru(cariPelanggan.trim()) }}>
+                  <UserPlus aria-hidden className="size-4" />Daftarkan pelanggan baru
+                </button>
               ) : (
-                <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-3">
-                  <input value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} placeholder="Nama *" className={inputCls + ' mt-0'} aria-label="Nama pelanggan baru" />
-                  <input value={teleponBaru} onChange={(e) => setTeleponBaru(e.target.value)} placeholder="Telepon / WhatsApp" inputMode="tel" className={inputCls + ' mt-0'} aria-label="Telepon pelanggan baru" />
-                  {galatBaru && <p role="alert" className="text-xs text-red-700">{galatBaru}</p>}
-                  <div className="flex gap-2"><button type="button" className={btnCls + ' !px-4 !py-2'} onClick={jalankanSimpanBaru} disabled={menyimpanBaru}>{menyimpanBaru ? 'Menyimpan…' : 'Simpan'}</button><button type="button" className={btnGhostCls} onClick={() => setFormBaru(false)}>Batal</button></div>
+                <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
+                  <input value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} placeholder="Nama *" className={inputCls} aria-label="Nama pelanggan baru" />
+                  <input value={teleponBaru} onChange={(e) => setTeleponBaru(e.target.value)} placeholder="Telepon / WhatsApp" inputMode="tel" className={inputCls} aria-label="Telepon pelanggan baru" />
+                  <Alert judul="Pelanggan gagal disimpan" error={galatBaru ?? undefined} />
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="soft" onClick={jalankanSimpanBaru} loading={menyimpanBaru}>
+                      {menyimpanBaru ? 'Menyimpan…' : 'Simpan pelanggan'}
+                    </Button>
+                    <button type="button" className={btnGhostCls} onClick={() => setFormBaru(false)}>Batal</button>
+                  </div>
                 </div>
               )}
-              <p className="text-xs text-slate-500">Tanpa pelanggan, transaksi dicatat sebagai tamu (tanpa poin).</p>
+              <p className="text-caption text-text-secondary">Tanpa pelanggan, transaksi dicatat sebagai tamu (tanpa poin).</p>
             </>
           )}
         </div>
 
         {/* Isi keranjang */}
         {keranjang.length === 0 ? (
-          <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-slate-300 py-8 text-center">
-            <span aria-hidden className="grid size-12 place-items-center rounded-2xl bg-brand-50 text-brand-600"><ShoppingCart className="size-6" /></span>
-            <p className="font-semibold text-slate-700">Keranjang kosong</p>
-            <p className="text-sm text-slate-500">Ketuk produk di sebelah kiri untuk menambahkannya.</p>
+          <div className="rounded-xl border border-dashed border-border bg-surface-muted">
+            <EmptyState
+              judul="Keranjang masih kosong"
+              teks="Ketuk produk di katalog untuk menambahkannya ke keranjang."
+              ikon={<ShoppingCart className="size-6" />}
+            />
           </div>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-border">
             {keranjang.map((b) => (
-              <li key={b.productId} className="flex items-center gap-3 py-3 animate-fade-in">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-slate-900">{b.nama}</div>
-                  <div className="tabular text-xs text-slate-500">{formatRupiah(b.harga)} × {b.qty} = <b className="text-slate-700">{formatRupiah(b.harga * b.qty)}</b></div>
+              <li key={b.productId} className="flex animate-fade-in flex-wrap items-center gap-4 py-4">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <p className="truncate text-body-sm font-semibold text-text-primary">{b.nama}</p>
+                  <p className="tabular text-caption text-text-secondary">{formatRupiah(b.harga)} × {b.qty} = <span className="font-semibold text-text-primary">{formatRupiah(b.harga * b.qty)}</span></p>
                 </div>
-                <div className="flex items-center overflow-hidden rounded-xl border border-slate-200">
-                  <button type="button" aria-label={`Kurangi ${b.nama}`} onClick={() => setKeranjang((k) => ubahQty(k, b.productId, b.qty - 1))} className="grid size-10 place-items-center text-slate-600 transition hover:bg-slate-100 active:bg-slate-200"><Minus aria-hidden className="size-4" /></button>
-                  <input type="number" min={0} max={b.stokLayak} value={b.qty} aria-label={`Jumlah ${b.nama}`} onChange={(e) => setKeranjang((k) => ubahQty(k, b.productId, Number(e.target.value)))} className="tabular h-10 w-11 border-x border-slate-200 bg-white text-center text-sm font-semibold focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
-                  <button type="button" aria-label={`Tambah ${b.nama}`} disabled={b.qty >= b.stokLayak} onClick={() => setKeranjang((k) => ubahQty(k, b.productId, b.qty + 1))} className="grid size-10 place-items-center text-slate-600 transition hover:bg-slate-100 active:bg-slate-200 disabled:opacity-35 disabled:hover:bg-transparent"><Plus aria-hidden className="size-4" /></button>
+                <div className="flex items-center gap-2">
+                  <div className="flex items-center overflow-hidden rounded-xl border border-border bg-surface">
+                    <button type="button" aria-label={`Kurangi ${b.nama}`} onClick={() => setKeranjang((k) => ubahQty(k, b.productId, b.qty - 1))} className="grid size-11 place-items-center text-text-secondary transition hover:bg-action-soft hover:text-action-primary active:bg-brand-100"><Minus aria-hidden className="size-4" /></button>
+                    <input type="number" min={0} max={b.stokLayak} value={b.qty} aria-label={`Jumlah ${b.nama}`} onChange={(e) => setKeranjang((k) => ubahQty(k, b.productId, Number(e.target.value)))} className="tabular size-11 border-x border-border bg-surface text-center text-body-sm font-semibold text-text-primary focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none" />
+                    <button type="button" aria-label={`Tambah ${b.nama}`} disabled={b.qty >= b.stokLayak} onClick={() => setKeranjang((k) => ubahQty(k, b.productId, b.qty + 1))} className="grid size-11 place-items-center text-text-secondary transition hover:bg-action-soft hover:text-action-primary disabled:opacity-40 disabled:hover:bg-transparent"><Plus aria-hidden className="size-4" /></button>
+                  </div>
+                  <IconButton label={`Hapus ${b.nama}`} variant="danger" onClick={() => setKeranjang((k) => ubahQty(k, b.productId, 0))}>
+                    <Trash2 aria-hidden className="size-4" />
+                  </IconButton>
                 </div>
-                <button type="button" onClick={() => setKeranjang((k) => ubahQty(k, b.productId, 0))} className="grid size-10 place-items-center rounded-xl text-slate-400 transition hover:bg-red-50 hover:text-red-600" aria-label={`Hapus ${b.nama}`}><Trash2 aria-hidden className="size-4" /></button>
               </li>
             ))}
           </ul>
         )}
 
-        <div className="flex items-baseline justify-between border-t border-slate-200 pt-4">
-          <span className="text-sm font-semibold text-slate-500">Total</span>
-          <span className="tabular text-3xl font-extrabold tracking-tight text-slate-900">{formatRupiah(totalBayar)}</span>
+        {/* Ringkasan */}
+        <div className="space-y-2 border-t border-border pt-4">
+          <div className="flex items-center justify-between gap-4 text-body-sm">
+            <span className="text-text-secondary">Subtotal</span>
+            <span className="tabular font-semibold text-text-primary">{formatRupiah(totalBayar)}</span>
+          </div>
+          <div className="flex items-center justify-between gap-4 text-body-sm">
+            <span className="text-text-secondary">Poin</span>
+            <span className="tabular font-semibold text-action-primary">{terpilih ? `+${poinDari(totalBayar)} poin` : 'Tamu · tanpa poin'}</span>
+          </div>
+          <div className="flex items-baseline justify-between gap-4 border-t border-border pt-4">
+            <span className="text-label text-text-secondary">Total bayar</span>
+            <span className="tabular text-display font-bold text-text-primary">{formatRupiah(totalBayar)}</span>
+          </div>
         </div>
 
         {/* Metode bayar */}
         <div role="radiogroup" aria-label="Metode pembayaran" className="grid grid-cols-3 gap-2">
           {METODE.map((m) => (
             <button key={m.kode} type="button" role="radio" aria-checked={metode === m.kode} onClick={() => setMetode(m.kode)}
-              className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl border text-sm font-semibold transition active:scale-[0.97] ${metode === m.kode ? 'border-brand-600 bg-brand-50 text-brand-800 ring-2 ring-brand-200' : 'border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:bg-brand-50/50'}`}>
-              {m.ikon}{m.label}
+              className={pilCls(metode === m.kode) + ' !min-h-11 w-full !justify-center !gap-2 !px-2'}>
+              {m.ikon}<span>{m.label}</span>
             </button>
           ))}
         </div>
 
         {metode === 'tunai' ? (
-          <div className="space-y-3">
-            <label className="block text-sm font-medium text-slate-700">Uang diterima (Rp)
-              <input type="number" inputMode="numeric" min={0} step={500} value={bayarStr} onChange={(e) => setBayarStr(e.target.value)} className="tabular mt-1.5 block h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-lg font-semibold shadow-xs focus:border-brand-500 focus:outline-none focus:shadow-glow" />
+          <div className="space-y-4">
+            <label className="block space-y-2 text-label text-text-primary">
+              <span>Uang diterima (Rp)</span>
+              <input type="number" inputMode="numeric" min={0} step={500} value={bayarStr} onChange={(e) => setBayarStr(e.target.value)} className={inputCls + ' tabular !text-right !text-title font-semibold'} />
             </label>
             <div className="flex flex-wrap gap-2">
-              <button type="button" className={btnSoftCls + ' !px-3.5 !py-2 !text-xs'} onClick={() => setBayarStr(String(totalBayar))}>Uang pas</button>
-              {[20000, 50000, 100000].map((n) => <button key={n} type="button" className={btnSoftCls + ' !px-3.5 !py-2 !text-xs'} onClick={() => setBayarStr(String(n))}>{formatRupiah(n)}</button>)}
+              <button type="button" className={btnSoftCls} onClick={() => setBayarStr(String(totalBayar))}>Uang pas</button>
+              {[20000, 50000, 100000].map((n) => <button key={n} type="button" className={btnSoftCls} onClick={() => setBayarStr(String(n))}>{formatRupiah(n)}</button>)}
             </div>
-            <div className={`flex items-center justify-between rounded-xl px-4 py-3 text-sm ${kemb === null ? 'bg-red-50 text-red-700' : 'bg-mint-50 text-mint-700'}`}>
-              <span className="font-medium">Kembalian</span>
-              <span className="tabular text-lg font-bold">{kemb === null ? 'Uang kurang' : formatRupiah(kemb)}</span>
+            <div className={`flex items-center justify-between gap-4 rounded-xl border px-4 py-4 text-body-sm ${
+              kemb === null ? 'border-status-error/25 bg-status-error-soft text-status-error' : 'border-status-success/25 bg-status-success-soft text-status-success'
+            }`}>
+              <span className="font-semibold">Kembalian</span>
+              <span className="tabular !text-title font-bold">{kemb === null ? 'Uang kurang' : formatRupiah(kemb)}</span>
             </div>
           </div>
-        ) : <p className="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Pembayaran {metode} dicatat sebesar total belanja.</p>}
+        ) : (
+          <p className="rounded-xl bg-surface-muted px-4 py-4 text-body-sm text-text-secondary">Pembayaran {metode} dicatat sebesar total belanja.</p>
+        )}
 
-        {galat && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">{galat}</p>}
-        <button type="button" onClick={jalankanBayar} disabled={!bisaBayar} className="inline-flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-b from-brand-700 to-brand-800 text-base font-bold text-white shadow-lg shadow-brand-700/25 transition hover:from-brand-800 hover:to-brand-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:from-slate-300 disabled:to-slate-300 disabled:shadow-none">
-          {memproses ? <><LoaderCircle aria-hidden className="size-5 animate-spin" />Memproses…</> : `Bayar ${formatRupiah(totalBayar)}`}
-        </button>
+        {galat && <Alert judul="Pembayaran gagal" error={galat} />}
+        <Button type="button" onClick={jalankanBayar} disabled={!bisaBayar} loading={memproses} size="lg" className="w-full">
+          {memproses ? 'Memproses pembayaran…' : `Bayar ${formatRupiah(totalBayar)}`}
+        </Button>
       </aside>
 
-      {/* Bar ringkas mobile: total dan pintasan ke keranjang */}
+      {/* Pintasan mobile ke panel keranjang di bawah katalog */}
       {keranjang.length > 0 && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 p-3 shadow-pop backdrop-blur lg:hidden">
-          <a href="#keranjang" className="flex h-12 items-center justify-between rounded-xl bg-brand-700 px-4 text-white shadow-md active:scale-[0.99]">
-            <span className="text-sm font-semibold">{jumlahItem} item</span>
-            <span className="tabular text-base font-bold">{formatRupiah(totalBayar)} · Lihat keranjang</span>
+        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 p-2 shadow-pop backdrop-blur lg:hidden">
+          <a href="#keranjang" className="flex min-h-12 items-center justify-between gap-4 rounded-xl bg-action-soft px-4 text-body-sm font-semibold text-action-primary active:scale-[0.99]">
+            <span className="tabular">{jumlahItem} item</span>
+            <span className="tabular font-bold">{formatRupiah(totalBayar)} · Lihat keranjang</span>
           </a>
         </div>
       )}

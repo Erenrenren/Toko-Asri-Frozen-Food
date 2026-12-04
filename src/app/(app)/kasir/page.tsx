@@ -1,5 +1,7 @@
+import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
-import { PageHeader } from '@/components/ui'
+import { History } from 'lucide-react'
+import { btnGhostCls, PageHeader } from '@/components/ui'
 import type { PelangganPos } from './actions'
 import { Pos, type ProdukPos } from './pos'
 
@@ -15,8 +17,16 @@ export default async function KasirPage() {
     id: p.id, sku: p.sku, nama: p.nama, satuan: p.satuan, harga: Number(p.harga_jual), stokLayak: peta.get(p.id) ?? 0,
   }))
   return (
-    <div className="space-y-4">
-      <PageHeader title="Kasir" subtitle="Pilih produk, atur jumlah, lalu bayar. Stok diambil otomatis dari batch yang paling dulu kedaluwarsa." />
+    <div className="space-y-8">
+      <PageHeader
+        title="Kasir"
+        subtitle="Cari produk, atur jumlah, lalu terima pembayaran. Stok layak jual diambil otomatis dari batch yang paling dulu kedaluwarsa."
+      >
+        <Link href="/kasir/riwayat" className={btnGhostCls}>
+          <History aria-hidden className="size-4" />
+          Riwayat penjualan
+        </Link>
+      </PageHeader>
       <Pos produk={daftar} pelanggan={(pelanggan ?? []) as PelangganPos[]} />
     </div>
   )

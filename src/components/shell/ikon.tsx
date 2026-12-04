@@ -12,5 +12,5 @@ const IKON: Record<string, LucideIcon> = {
 
 export function IkonMenu({ nama, className = 'size-5' }: { nama: string; className?: string }) {
   const Komponen = IKON[nama] ?? IKON.default
-  return <Komponen aria-hidden className={className} strokeWidth={1.9} />
+  return <Komponen aria-hidden className={className} strokeWidth={2} />
 }

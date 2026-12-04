@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/format'
 import { rentangPeriode, type KodePeriode } from '@/lib/periode'
-import { BarisKosong, PageHeader, Stat, Table, pilCls } from '@/components/ui'
+import { Badge, BarisKosong, PageHeader, Stat, Table, btnGhostCls, pilCls } from '@/components/ui'
 
 const PILIHAN: { kode: KodePeriode; label: string }[] = [
   { kode: 'hari-ini', label: 'Hari ini' },
@@ -31,28 +31,43 @@ export default async function RiwayatPage({ searchParams }: { searchParams: Prom
   const jumlahRupiah = baris.reduce((a, s) => a + Number(s.total), 0)
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Riwayat Penjualan" subtitle={`${dari === sampai ? dari : `${dari} s/d ${sampai}`} (WIB)`} />
-      <div className="flex gap-2">
+    <div className="space-y-8">
+      <PageHeader
+        title="Riwayat Penjualan"
+        subtitle={`${dari === sampai ? dari : `${dari} s/d ${sampai}`} (WIB) · ${jumlah} transaksi tercatat`}
+      />
+
+      <div role="group" aria-label="Filter periode" className="flex flex-wrap gap-2">
         {PILIHAN.map((x) => (
           <Link key={x.kode} href={x.kode === 'hari-ini' ? '/kasir/riwayat' : `/kasir/riwayat?p=${x.kode}`}
             className={pilCls(kode === x.kode)}>{x.label}</Link>
         ))}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Stat judul={<>Jumlah transaksi</>}>{jumlah}</Stat>
-        <Stat judul={<>Total penjualan{terpotong ? ` (${baris.length} terbaru)` : ''}</>}>{formatRupiah(jumlahRupiah)}</Stat>
+
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Stat judul="Jumlah transaksi">{jumlah}</Stat>
+        <Stat judul={terpotong ? `Total penjualan (${baris.length} transaksi terbaru)` : 'Total penjualan'}>
+          {formatRupiah(jumlahRupiah)}
+        </Stat>
       </div>
-      {terpotong && <p className="text-sm text-amber-700">Menampilkan {BATAS} transaksi terbaru dari {jumlah}. Persempit periode untuk melihat sisanya.</p>}
-      <Table head={['No.', 'Waktu', 'Metode', 'Total', '']}>
+
+      {terpotong && (
+        <p role="status" className="rounded-xl border border-status-warning/25 bg-status-warning-soft px-4 py-4 text-body-sm text-status-warning">
+          Menampilkan {BATAS} transaksi terbaru dari {jumlah}. Persempit periode untuk melihat sisanya.
+        </p>
+      )}
+
+      <Table head={['No.', 'Waktu', 'Metode', 'Total', '']} caption={`${baris.length} transaksi ditampilkan`}>
         {baris.length === 0 && <BarisKosong colSpan={5}>Belum ada transaksi pada periode ini.</BarisKosong>}
         {baris.map((s) => (
           <tr key={s.id}>
-            <td className="px-3 py-2 font-mono text-xs">#{s.nomor}</td>
-            <td className="px-3 py-2">{waktu.format(new Date(s.created_at))}</td>
-            <td className="px-3 py-2">{NAMA_METODE[s.metode]}</td>
-            <td className="px-3 py-2 font-medium">{formatRupiah(Number(s.total))}</td>
-            <td className="px-3 py-2"><Link href={`/kasir/riwayat/${s.id}`} className="text-brand-700 hover:underline">Struk</Link></td>
+            <td className="whitespace-nowrap px-4 py-4 font-medium text-text-secondary">#{s.nomor}</td>
+            <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{waktu.format(new Date(s.created_at))}</td>
+            <td className="px-4 py-4"><Badge nada="info">{NAMA_METODE[s.metode]}</Badge></td>
+            <td className="whitespace-nowrap px-4 py-4 text-right tabular font-semibold text-text-primary">{formatRupiah(Number(s.total))}</td>
+            <td className="whitespace-nowrap px-4 py-4 text-right">
+              <Link href={`/kasir/riwayat/${s.id}`} className={btnGhostCls}>Detail</Link>
+            </td>
           </tr>
         ))}
       </Table>
