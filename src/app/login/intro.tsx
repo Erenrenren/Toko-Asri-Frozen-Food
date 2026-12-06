@@ -48,19 +48,19 @@ export function IntroLogin() {
       role="status"
       aria-label="Memuat Toko Asri"
     >
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-[42rem] -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/15 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute left-1/2 top-1/2 size-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-brand-500/15 blur-3xl" />
       <div className="relative flex flex-col items-center px-6 text-center">
         <div className="animate-intro-logo"><LogoMark ukuran={104} /></div>
-        <h1 className="animate-intro-logo mt-6 text-4xl font-extrabold tracking-tight text-white md:text-5xl">Toko Asri</h1>
-        <p className="animate-intro-tag mt-3 text-sm font-medium uppercase text-brand-200 md:text-base">Fresh Quality, Frozen Convenience</p>
-        <div aria-hidden className="mt-10 h-0.5 w-48 overflow-hidden rounded-full bg-white/15">
+        <h1 className="animate-intro-logo mt-6 text-display font-bold tracking-tight text-white">Toko Asri</h1>
+        <p className="animate-intro-tag mt-4 text-caption font-semibold uppercase tracking-[0.14em] text-brand-200 md:text-body-sm">Fresh Quality, Frozen Convenience</p>
+        <div aria-hidden className="mt-10 h-1 w-48 overflow-hidden rounded-full bg-white/15">
           <div className="animate-intro-bar h-full origin-left rounded-full bg-gradient-to-r from-brand-300 to-white" />
         </div>
       </div>
       <button
         type="button"
         onClick={() => setFase('pudar')}
-        className="absolute bottom-6 right-6 rounded-full border border-white/25 bg-white/10 px-4 py-2 text-xs font-semibold text-white/90 backdrop-blur transition hover:bg-white/20"
+        className="absolute bottom-6 right-6 inline-flex min-h-11 items-center justify-center rounded-full border border-white/25 bg-white/10 px-6 text-caption font-semibold text-white backdrop-blur transition hover:bg-white/20"
       >
         Lewati
       </button>
