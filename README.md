@@ -7,6 +7,18 @@ Logika bisnis yang kritis (penerimaan barang, saran pembelian, checkout kasir de
 agregasi dashboard) berada di **database** (fungsi RPC dan trigger Postgres), sehingga data antar-modul selalu konsisten.
 Panduan demo 10–12 menit: [`docs/DEMO.md`](docs/DEMO.md). Panduan desain UI (token, komponen, aturan gerak, aksesibilitas): [`docs/DESIGN.md`](docs/DESIGN.md).
 
+## Demo online
+
+**https://toko-asri-frozen-food.tokoasrifrozenfood.workers.dev**
+
+| Peran | Email | Kata sandi |
+|---|---|---|
+| Pemilik | `pemilik@tokoasri.test` | `Pemilik123!` |
+| Staf gudang | `gudang@tokoasri.test` | `Gudang123!` |
+| Kasir | `kasir@tokoasri.test` | `Kasir123!` |
+
+Data di demo adalah data contoh (fiktif). Ganti kata sandi akun demo bila situs dipakai untuk keperluan serius.
+
 ## Status pengerjaan
 
 | Tahap | Modul | Status |
