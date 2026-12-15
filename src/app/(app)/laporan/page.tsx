@@ -2,8 +2,9 @@ import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import { rentangPeriode, type KodePeriode } from '@/lib/periode'
-import { Banner, BarisKosong, Card, PageHeader, Stat, Table, pilCls } from '@/components/ui'
+import { Banner, BarisKosong, Card, KpiCard, PageHeader, SectionTitle, Table, pilCls } from '@/components/ui'
 import { GrafikHarian } from '@/components/grafik'
+import { Calculator, Coins, PackageX, Receipt, TrendingUp, Wallet } from 'lucide-react'
 
 const PILIHAN: { kode: KodePeriode; label: string }[] = [
   { kode: 'hari-ini', label: 'Hari ini' },
@@ -39,40 +40,90 @@ export default async function LaporanPage({ searchParams }: { searchParams: Prom
   const rugi = jumlah((x) => x.kerugian_stok)
   const transaksi = jumlah((x) => x.jumlah_transaksi)
   const margin = penjualan > 0 ? (laba / penjualan) * 100 : 0
+  const marginTeks = `${margin.toFixed(1).replace('.', ',')}%`
 
   return (
-    <div className="space-y-4">
-      <PageHeader title="Laporan Keuangan" subtitle={`${dari === sampai ? formatTanggal(dari) : `${formatTanggal(dari)} s/d ${formatTanggal(sampai)}`} (WIB) · laba kotor = penjualan − HPP`} />
-      <div className="flex gap-2">
+    <div className="space-y-8">
+      <PageHeader
+        title="Laporan Keuangan"
+        subtitle={`${dari === sampai ? formatTanggal(dari) : `${formatTanggal(dari)} s/d ${formatTanggal(sampai)}`} (WIB) · laba kotor = penjualan − HPP`}
+      />
+
+      <div role="group" aria-label="Filter periode" className="flex flex-wrap gap-2">
         {PILIHAN.map((x) => (
           <Link key={x.kode} href={`/laporan?p=${x.kode}`}
             className={pilCls(kode === x.kode)}>{x.label}</Link>
         ))}
       </div>
-      <Banner error={galat} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Stat judul={<>Penjualan ({transaksi} transaksi)</>}>{formatRupiah(penjualan)}</Stat>
-        <Stat judul={<>HPP (harga pokok penjualan)</>}>{formatRupiah(hpp)}</Stat>
-        <Stat judul={<>Laba kotor · margin {margin.toFixed(1).replace(".", ",")}%</>} nada="sukses">{formatRupiah(laba)}</Stat>
-        <Stat judul={<>Kerugian stok (rusak, kedaluwarsa, hilang)</>} nada="bahaya">{formatRupiah(rugi)}</Stat>
-        <Card><div className="text-sm text-slate-500">Laba setelah kerugian stok</div><div className={`text-2xl font-bold ${laba - rugi < 0 ? 'text-red-700' : ''}`}>{formatRupiah(laba - rugi)}</div></Card>
-      </div>
 
-      <GrafikHarian data={hari} />
+      <Banner error={galat} judul="Laporan tidak dapat dimuat" />
 
-      <h2 className="text-lg font-semibold">Produk berdasarkan laba kotor</h2>
-      <Table head={['Produk', 'Terjual', 'Penjualan', 'HPP', 'Laba kotor']}>
-        {produk.length === 0 && <BarisKosong colSpan={5}>Belum ada penjualan pada periode ini.</BarisKosong>}
-        {produk.slice(0, 10).map((x) => (
-          <tr key={x.product_id}>
-            <td className="px-3 py-2 font-medium">{x.nama}</td>
-            <td className="px-3 py-2">{x.qty_terjual}</td>
-            <td className="px-3 py-2">{formatRupiah(x.penjualan)}</td>
-            <td className="px-3 py-2">{formatRupiah(x.hpp)}</td>
-            <td className="px-3 py-2 font-semibold text-emerald-700">{formatRupiah(x.laba_kotor)}</td>
-          </tr>
-        ))}
-      </Table>
+      <section aria-label="Ringkasan keuangan" className="space-y-4">
+        <SectionTitle keterangan="Angka utama periode ini: omzet dan laba kotor menjadi fokus.">Ringkasan keuangan</SectionTitle>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <KpiCard judul="Omzet penjualan" nilai={formatRupiah(penjualan)} ikon={<Wallet aria-hidden className="size-5" />} keterangan={`${transaksi} transaksi`} indeks={0} />
+          <KpiCard judul="Laba kotor" nilai={formatRupiah(laba)} ikon={<TrendingUp aria-hidden className="size-5" />} keterangan={`Margin ${marginTeks}`} nada="sukses" indeks={1} />
+          <KpiCard judul="Transaksi" nilai={String(transaksi)} ikon={<Receipt aria-hidden className="size-5" />} nada="info" indeks={2} />
+          <KpiCard judul="Kerugian stok" nilai={formatRupiah(rugi)} ikon={<PackageX aria-hidden className="size-5" />} keterangan="Rusak, kedaluwarsa, hilang" nada="bahaya" indeks={3} />
+        </div>
+        <Card>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="space-y-2">
+              <p className="text-caption font-semibold uppercase tracking-wide text-text-secondary">HPP (harga pokok penjualan)</p>
+              <p className="tabular flex items-center gap-2 text-title font-bold text-text-primary"><Coins aria-hidden className="size-4 text-text-secondary" />{formatRupiah(hpp)}</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-caption font-semibold uppercase tracking-wide text-text-secondary">Margin laba kotor</p>
+              <p className="tabular flex items-center gap-2 text-title font-bold text-text-primary"><Calculator aria-hidden className="size-4 text-text-secondary" />{marginTeks}</p>
+            </div>
+            <div className="space-y-2">
+              <p className="text-caption font-semibold uppercase tracking-wide text-text-secondary">Laba setelah kerugian stok</p>
+              <p className={`tabular flex items-center gap-2 text-title font-bold ${laba - rugi < 0 ? 'text-status-error' : 'text-text-primary'}`}>
+                <TrendingUp aria-hidden className="size-4" />
+                {formatRupiah(laba - rugi)}
+              </p>
+            </div>
+          </div>
+        </Card>
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle keterangan="Perbandingan omzet dan laba kotor per hari dalam periode ini.">Omzet harian</SectionTitle>
+        <GrafikHarian data={hari} />
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle keterangan="Sepuluh produk dengan laba kotor terbesar.">Produk berdasarkan laba kotor</SectionTitle>
+        <Table head={['Produk', 'Terjual', 'Penjualan', 'HPP', 'Laba kotor']}>
+          {produk.length === 0 && <BarisKosong colSpan={5}>Belum ada penjualan pada periode ini.</BarisKosong>}
+          {produk.slice(0, 10).map((x) => (
+            <tr key={x.product_id}>
+              <td className="px-4 py-4 font-medium text-text-primary">{x.nama}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{x.qty_terjual}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-primary">{formatRupiah(x.penjualan)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{formatRupiah(x.hpp)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular font-semibold text-status-success">{formatRupiah(x.laba_kotor)}</td>
+            </tr>
+          ))}
+        </Table>
+      </section>
+
+      <section className="space-y-4">
+        <SectionTitle keterangan="Rincian omzet, HPP, laba kotor, dan kerugian per tanggal.">Laporan harian</SectionTitle>
+        <Table head={['Tanggal', 'Transaksi', 'Penjualan', 'HPP', 'Laba kotor', 'Kerugian']}>
+          {hari.length === 0 && <BarisKosong colSpan={6}>Belum ada data harian pada periode ini.</BarisKosong>}
+          {hari.map((x) => (
+            <tr key={x.tanggal}>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{formatTanggal(x.tanggal)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{x.jumlah_transaksi}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular font-semibold text-text-primary">{formatRupiah(x.penjualan)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-text-secondary">{formatRupiah(x.hpp)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular font-semibold text-status-success">{formatRupiah(x.laba_kotor)}</td>
+              <td className="whitespace-nowrap px-4 py-4 text-right tabular text-status-error">{formatRupiah(x.kerugian_stok)}</td>
+            </tr>
+          ))}
+        </Table>
+      </section>
     </div>
   )
 }
