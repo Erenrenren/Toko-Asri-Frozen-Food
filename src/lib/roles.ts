@@ -18,11 +18,12 @@ const KASIR: MenuItem[] = [
   { href: '/kasir/riwayat', label: 'Riwayat Penjualan' },
 ]
 const LAPORAN: MenuItem = { href: '/laporan', label: 'Laporan Keuangan' }
+const ANALITIK: MenuItem = { href: '/analitik', label: 'Analitik & AI' }
 const PELANGGAN: MenuItem = { href: '/pelanggan', label: 'Pelanggan' }
 const SEGMENTASI: MenuItem = { href: '/pelanggan/segmen', label: 'Segmentasi Pelanggan' }
 
 const MENU: Record<Peran, MenuItem[]> = {
-  pemilik: [BERANDA, ...KASIR, PELANGGAN, SEGMENTASI, ...GUDANG, PENYESUAIAN, LAPORAN],
+  pemilik: [BERANDA, ...KASIR, PELANGGAN, SEGMENTASI, ...GUDANG, PENYESUAIAN, LAPORAN, ANALITIK],
   staf_gudang: [BERANDA, ...GUDANG, PENYESUAIAN],
   kasir: [BERANDA, ...KASIR, PELANGGAN],
 }

@@ -1,5 +1,5 @@
 import {
-  Boxes, ChartColumn, ChartPie, ClipboardCheck, Factory, LayoutDashboard, Lightbulb, Package, Receipt, ShoppingCart, Snowflake, Tag, Truck, Users,
+  Boxes, ChartColumn, ChartPie, ClipboardCheck, Factory, LayoutDashboard, Lightbulb, Package, Receipt, ShoppingCart, Snowflake, Sparkles, Tag, Truck, Users,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -7,7 +7,7 @@ import {
 const IKON: Record<string, LucideIcon> = {
   beranda: LayoutDashboard, kasir: ShoppingCart, riwayat: Receipt, pelanggan: Users, segmen: ChartPie,
   inventori: Boxes, saran: Lightbulb, pembelian: Truck, penyesuaian: ClipboardCheck, produk: Tag,
-  pemasok: Factory, lokasi: Snowflake, laporan: ChartColumn, default: Package,
+  pemasok: Factory, lokasi: Snowflake, laporan: ChartColumn, analitik: Sparkles, default: Package,
 }
 
 export function IkonMenu({ nama, className = 'size-5' }: { nama: string; className?: string }) {

@@ -3,3 +3,11 @@
 NEXTJS_ENV=development
 NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=isi-dengan-anon-public-key
+
+# Opsional: AI Business Advisor (Analitik & AI). Kosongkan untuk mode fallback deterministik.
+AI_PROVIDER=auto
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-2.5-flash
+OPENAI_API_KEY=
+OPENAI_BASE_URL=https://api.openai.com/v1
+OPENAI_MODEL=gpt-4o-mini

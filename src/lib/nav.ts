@@ -30,7 +30,7 @@ const KELOMPOK: { judul: string; ikon: Record<string, string> }[] = [
       '/gudang/penyesuaian': 'penyesuaian', '/gudang/produk': 'produk', '/gudang/pemasok': 'pemasok', '/gudang/lokasi': 'lokasi',
     },
   },
-  { judul: 'Laporan', ikon: { '/laporan': 'laporan' } },
+  { judul: 'Laporan', ikon: { '/laporan': 'laporan', '/analitik': 'analitik' } },
 ]
 
 export type ItemNav = { href: string; label: string; ikon: string }
