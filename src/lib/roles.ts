@@ -1,4 +1,4 @@
-export type Peran = 'pemilik' | 'kasir' | 'staf_gudang'
+export type Peran = 'pemilik' | 'kasir' | 'staf_gudang' | 'pembeli'
 
 export type MenuItem = { href: string; label: string }
 
@@ -15,35 +15,47 @@ const PENYESUAIAN: MenuItem = { href: '/gudang/penyesuaian', label: 'Penyesuaian
 const BERANDA: MenuItem = { href: '/', label: 'Beranda' }
 const KASIR: MenuItem[] = [
   { href: '/kasir', label: 'Kasir' },
+  { href: '/pesanan', label: 'Pesanan Pembeli' },
   { href: '/kasir/riwayat', label: 'Riwayat Penjualan' },
 ]
 const LAPORAN: MenuItem = { href: '/laporan', label: 'Laporan Keuangan' }
 const ANALITIK: MenuItem = { href: '/analitik', label: 'Analitik & AI' }
 const PELANGGAN: MenuItem = { href: '/pelanggan', label: 'Pelanggan' }
 const SEGMENTASI: MenuItem = { href: '/pelanggan/segmen', label: 'Segmentasi Pelanggan' }
+const TOKO: MenuItem[] = [
+  { href: '/toko', label: 'Katalog Toko' },
+  { href: '/toko/pesanan', label: 'Pesanan Saya' },
+]
 
 const MENU: Record<Peran, MenuItem[]> = {
   pemilik: [BERANDA, ...KASIR, PELANGGAN, SEGMENTASI, ...GUDANG, PENYESUAIAN, LAPORAN, ANALITIK],
   staf_gudang: [BERANDA, ...GUDANG, PENYESUAIAN],
   kasir: [BERANDA, ...KASIR, PELANGGAN],
+  pembeli: TOKO,
 }
 
 // Awalan rute yang boleh dibuka selain beranda ('/'), per peran.
 const PREFIX: Record<Peran, string[] | 'semua'> = {
   pemilik: 'semua',
-  staf_gudang: ['/gudang'],
-  kasir: ['/kasir', '/pelanggan'],
+  staf_gudang: ['/gudang', '/toko'],
+  kasir: ['/kasir', '/pesanan', '/pelanggan', '/toko'],
+  pembeli: ['/toko'],
 }
 
 // Rute yang ditolak walau awalannya diizinkan (diperiksa lebih dulu).
 const TOLAK: Record<Peran, string[]> = {
   pemilik: [],
-  staf_gudang: [],
-  kasir: ['/pelanggan/segmen'],
+  staf_gudang: ['/toko/pesanan'],
+  kasir: ['/pelanggan/segmen', '/toko/pesanan'],
+  pembeli: [],
+}
+
+export function defaultPathFor(peran: Peran): string {
+  return peran === 'pembeli' ? '/toko' : '/'
 }
 
 export function canAccess(peran: Peran, path: string): boolean {
-  if (path === '/') return true
+  if (path === '/') return peran !== 'pembeli'
   if (TOLAK[peran].some((p) => path === p || path.startsWith(p + '/'))) return false
   const rule = PREFIX[peran]
   if (rule === 'semua') return true

@@ -1,4 +1,5 @@
-import { Boxes, Receipt, Users } from 'lucide-react'
+import Link from 'next/link'
+import { Boxes, Receipt, ShoppingBag, Users } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { IntroLogin } from './intro'
 import { FormMasuk } from './form-masuk'
@@ -14,8 +15,8 @@ const FITUR = [
   { ikon: Users, judul: 'Pelanggan terhubung', teks: 'Poin, tier, dan segmentasi dari setiap penjualan.' },
 ]
 
-export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
+  const { error, ok } = await searchParams
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: SKRIP_INTRO }} />
@@ -47,11 +48,33 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <div className="w-full max-w-md animate-fade-up">
             <div className="mb-8 lg:hidden"><Logo ukuran={44} /></div>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Selamat datang kembali</h1>
-            <p className="mt-2 text-sm text-slate-500">Masuk untuk mengelola toko Anda.</p>
-            <div className="mt-8 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card sm:p-8">
+            <p className="mt-2 text-sm text-slate-500">Masuk sebagai pengelola toko atau pembeli Toko Asri Frozen Food.</p>
+            <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card sm:p-8">
+              {ok && (
+                <p role="status" className="mb-4 rounded-xl border border-mint-100 bg-mint-50 px-4 py-3 text-sm text-mint-700">
+                  {ok}
+                </p>
+              )}
               <FormMasuk galat={error} />
             </div>
-            <p className="mt-6 text-center text-xs text-slate-500">Lupa kata sandi? Hubungi pemilik toko.</p>
+            <div className="mt-5 flex flex-col gap-2.5 rounded-2xl border border-brand-200/70 bg-white/80 p-4 text-center text-xs text-slate-600">
+              <p className="font-semibold text-slate-800">Ingin berbelanja frozen food?</p>
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                <Link
+                  href="/toko"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 font-semibold text-brand-800 transition hover:bg-brand-100"
+                >
+                  <ShoppingBag className="size-3.5" /> Lihat Katalog Toko
+                </Link>
+                <Link
+                  href="/daftar"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-800"
+                >
+                  Daftar Akun Pembeli
+                </Link>
+              </div>
+            </div>
+            <p className="mt-4 text-center text-xs text-slate-500">Lupa kata sandi staf? Hubungi pemilik toko.</p>
           </div>
         </section>
       </main>

@@ -9,6 +9,7 @@ import { logout } from '../login/actions'
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const profil = await getSessionProfile()
   if (!profil) redirect('/login')
+  if (profil.peran === 'pembeli') redirect('/toko')
   return (
     <AppShell nama={profil.nama} peran={NAMA_PERAN[profil.peran]} kelompok={kelompokMenu(menuFor(profil.peran))} keluar={logout}>
       {children}

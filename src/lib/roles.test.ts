@@ -59,8 +59,8 @@ describe('rute ERP (Tahap 2)', () => {
     expect(canAccess('kasir', '/kasirx')).toBe(false)
     expect(canAccess('kasir', '/laporanx')).toBe(false)
   })
-  test('menu kasir: Beranda, Kasir, Riwayat Penjualan, Pelanggan', () => {
-    expect(menuFor('kasir').map((m) => m.href)).toEqual(['/', '/kasir', '/kasir/riwayat', '/pelanggan'])
+  test('menu kasir: Beranda, Kasir, Pesanan Pembeli, Riwayat Penjualan, Pelanggan', () => {
+    expect(menuFor('kasir').map((m) => m.href)).toEqual(['/', '/kasir', '/pesanan', '/kasir/riwayat', '/pelanggan'])
   })
   test('menu staf gudang memuat Penyesuaian Stok tanpa Laporan/Kasir', () => {
     const h = menuFor('staf_gudang').map((m) => m.href)
@@ -101,6 +101,13 @@ describe('rute CRM (Tahap 3)', () => {
     expect(canAccess('pemilik', '/analitik')).toBe(true)
     expect(canAccess('kasir', '/analitik')).toBe(false)
     expect(canAccess('staf_gudang', '/analitik')).toBe(false)
+    expect(canAccess('pembeli', '/toko')).toBe(true)
+    expect(canAccess('pembeli', '/toko/pesanan')).toBe(true)
+    expect(canAccess('pembeli', '/')).toBe(false)
+    expect(canAccess('pembeli', '/kasir')).toBe(false)
+    expect(canAccess('pembeli', '/pesanan')).toBe(false)
+    expect(canAccess('pembeli', '/gudang/inventori')).toBe(false)
+    expect(canAccess('pembeli', '/analitik')).toBe(false)
     expect(menuFor('staf_gudang').some((m) => m.href.startsWith('/pelanggan'))).toBe(false)
   })
 })

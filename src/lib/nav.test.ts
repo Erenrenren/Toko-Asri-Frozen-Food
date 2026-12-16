@@ -48,9 +48,10 @@ describe('kelompokMenu', () => {
 })
 
 describe('inisial dan nama peran', () => {
-  test('inisial dua kata pertama', () => {
+  test('inisial dua kata pertama (mengabaikan tanda kurung/simbol)', () => {
     expect(inisial('Ani Wijaya')).toBe('AW')
     expect(inisial('  budi santoso kusuma ')).toBe('BS')
+    expect(inisial('Budi (Pemilik)')).toBe('BP')
   })
   test('satu kata dan kosong', () => {
     expect(inisial('Dewi')).toBe('D')
@@ -58,7 +59,7 @@ describe('inisial dan nama peran', () => {
     expect(inisial('   ')).toBe('?')
   })
   test('nama peran', () => {
-    expect(NAMA_PERAN).toEqual({ pemilik: 'Pemilik', kasir: 'Kasir', staf_gudang: 'Staf Gudang' })
+    expect(NAMA_PERAN).toEqual({ pemilik: 'Pemilik', kasir: 'Kasir', staf_gudang: 'Staf Gudang', pembeli: 'Pembeli' })
   })
 })
 

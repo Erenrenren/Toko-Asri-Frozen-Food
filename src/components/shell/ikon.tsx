@@ -1,11 +1,11 @@
 import {
-  Boxes, ChartColumn, ChartPie, ClipboardCheck, Factory, LayoutDashboard, Lightbulb, Package, Receipt, ShoppingCart, Snowflake, Sparkles, Tag, Truck, Users,
+  Boxes, ChartColumn, ChartPie, ClipboardCheck, Factory, LayoutDashboard, Lightbulb, Package, Receipt, ShoppingBag, ShoppingCart, Snowflake, Sparkles, Tag, Truck, Users,
   type LucideIcon,
 } from 'lucide-react'
 
 // Kunci ikon dari src/lib/nav.ts -> komponen ikon lucide.
 const IKON: Record<string, LucideIcon> = {
-  beranda: LayoutDashboard, kasir: ShoppingCart, riwayat: Receipt, pelanggan: Users, segmen: ChartPie,
+  beranda: LayoutDashboard, kasir: ShoppingCart, pesanan: ShoppingBag, riwayat: Receipt, pelanggan: Users, segmen: ChartPie,
   inventori: Boxes, saran: Lightbulb, pembelian: Truck, penyesuaian: ClipboardCheck, produk: Tag,
   pemasok: Factory, lokasi: Snowflake, laporan: ChartColumn, analitik: Sparkles, default: Package,
 }

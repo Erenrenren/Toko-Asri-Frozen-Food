@@ -231,14 +231,16 @@ export function GrafikProyeksiPenjualan({
               />
             )}
 
-            {/* Label sumbu X */}
-            {semuaTitik.map((t, i) =>
-              i % labelStep === 0 || i === semuaTitik.length - 1 ? (
+            {/* Label sumbu X (cegah tumpang tindih dengan label tanggal terakhir) */}
+            {semuaTitik.map((t, i) => {
+              const isAkhir = i === semuaTitik.length - 1
+              const terlaluDekatAkhir = !isAkhir && semuaTitik.length - 1 - i < Math.max(2, Math.ceil(labelStep * 0.6))
+              return isAkhir || (i % labelStep === 0 && !terlaluDekatAkhir) ? (
                 <text key={t.tanggal} x={xPos(i)} y={H - 10} textAnchor="middle" fontSize="10" fill="#64748b">
                   {t.tanggal.slice(5)}
                 </text>
-              ) : null,
-            )}
+              ) : null
+            })}
 
             {/* Titik interaktif */}
             {semuaTitik.map((t, i) => {

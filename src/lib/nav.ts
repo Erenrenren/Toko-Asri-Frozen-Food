@@ -1,6 +1,11 @@
 import type { MenuItem, Peran } from './roles'
 
-export const NAMA_PERAN: Record<Peran, string> = { pemilik: 'Pemilik', kasir: 'Kasir', staf_gudang: 'Staf Gudang' }
+export const NAMA_PERAN: Record<Peran, string> = {
+  pemilik: 'Pemilik',
+  kasir: 'Kasir',
+  staf_gudang: 'Staf Gudang',
+  pembeli: 'Pembeli',
+}
 
 // Item yang aktif pada rute saat ini: awalan terpanjang yang cocok per segmen ('/' hanya cocok persis).
 export function itemAktif(pathname: string, hrefs: string[]): string | null {
@@ -13,7 +18,11 @@ export function itemAktif(pathname: string, hrefs: string[]): string | null {
 }
 
 export function inisial(nama: string): string {
-  const kata = nama.trim().split(/\s+/).filter(Boolean)
+  const kata = nama
+    .trim()
+    .split(/\s+/)
+    .map((k) => k.replace(/^[^A-Za-z0-9]+/, ''))
+    .filter(Boolean)
   if (kata.length === 0) return '?'
   return kata.slice(0, 2).map((k) => k[0].toUpperCase()).join('')
 }
@@ -21,7 +30,7 @@ export function inisial(nama: string): string {
 // Pengelompokan menu hanya untuk tampilan; hak akses tetap ditentukan roles.ts.
 const KELOMPOK: { judul: string; ikon: Record<string, string> }[] = [
   { judul: 'Ringkasan', ikon: { '/': 'beranda' } },
-  { judul: 'Penjualan', ikon: { '/kasir': 'kasir', '/kasir/riwayat': 'riwayat' } },
+  { judul: 'Penjualan', ikon: { '/kasir': 'kasir', '/pesanan': 'pesanan', '/kasir/riwayat': 'riwayat' } },
   { judul: 'Pelanggan', ikon: { '/pelanggan': 'pelanggan', '/pelanggan/segmen': 'segmen' } },
   {
     judul: 'Gudang & Pasokan',

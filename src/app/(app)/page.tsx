@@ -1,3 +1,4 @@
+import { redirect } from 'next/navigation'
 import { getSessionProfile } from '@/lib/auth'
 import type { KodePeriode } from '@/lib/periode'
 import { BerandaGudang } from './beranda/gudang'
@@ -8,6 +9,7 @@ import { BerandaPemilik, PERIODE } from './beranda/pemilik'
 export default async function Beranda({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const profil = await getSessionProfile()
   if (!profil) return null
+  if (profil.peran === 'pembeli') redirect('/toko')
   if (profil.peran === 'kasir') return <BerandaKasir nama={profil.nama} />
   if (profil.peran === 'staf_gudang') return <BerandaGudang nama={profil.nama} />
   const { p } = await searchParams
