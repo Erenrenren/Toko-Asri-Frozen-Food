@@ -81,7 +81,7 @@ Pilih salah satu cara.
 **Cara A: SQL Editor (paling mudah)**
 
 1. Di dashboard buka **SQL Editor → New query**.
-2. Jalankan **setiap file** di `supabase/migrations/` **berurutan menurut nama** (`20261119000100_scm_schema.sql`, `20261120000100_saran_diabaikan.sql`, `20261120000200_erp_schema.sql`, `20261120000300_erp_checkout.sql`, `20261120000400_erp_adjust_report.sql`, `20261120000500_erp_hardening.sql`, `20261120000600_crm_schema.sql`, `20261120000700_crm_checkout.sql`, `20261120000800_crm_riwayat.sql`, `20261120000900_dashboard.sql`, `20261120001000_integritas.sql`, `20261120001100_integritas_minor.sql`): salin isinya, tempel, **Run**. Harus berhasil tanpa galat. Jika proyek Anda sudah menjalankan sebagian, cukup jalankan file yang belum dijalankan, dari yang paling awal.
+2. Jalankan **setiap file** di `supabase/migrations/` **berurutan menurut nama** (`20261119000100_scm_schema.sql`, `20261120000100_saran_diabaikan.sql`, `20261120000200_erp_schema.sql`, `20261120000300_erp_checkout.sql`, `20261120000400_erp_adjust_report.sql`, `20261120000500_erp_hardening.sql`, `20261120000600_crm_schema.sql`, `20261120000700_crm_checkout.sql`, `20261120000800_crm_riwayat.sql`, `20261120000900_dashboard.sql`, `20261120001000_integritas.sql`, `20261120001100_integritas_minor.sql`, `20261216000100_pembeli_dan_pesanan.sql`, `20261217000100_poin_tier_konsisten.sql`): salin isinya, tempel, **Run**. Harus berhasil tanpa galat. Jika proyek Anda sudah menjalankan sebagian, cukup jalankan file yang belum dijalankan, dari yang paling awal.
 3. Buka query baru, salin isi `supabase/seed.sql`, **Run**. Ini mengisi 3 pemasok, 4 lokasi simpan, 17 produk, 20 batch (ada yang hampir/sudah kedaluwarsa), 3 saran pembelian, 2 PO contoh, **85 transaksi penjualan** (70 dalam 30 hari terakhir + 15 yang lebih lama untuk contoh pelanggan yang menjauh), 5 riwayat penyesuaian stok, dan **25 pelanggan fiktif** (2 Gold, 8 Silver, sisanya Reguler; sebagian aktif, berisiko, atau tidak aktif).
 
 **Cara B: Supabase CLI**
@@ -204,7 +204,7 @@ flowchart TD
 
 - **Data pelanggan**: nama, telepon/WhatsApp, email, alamat, catatan. Nomor telepon disimpan ternormalisasi (`0812-3456-7890`, `+62 812 3456 7890` dianggap nomor yang sama) dan unik. Pelanggan dinonaktifkan, tidak dihapus.
 - **Aturan nomor telepon**: hanya nomor Indonesia yang diterima (`0812…`, `+62 812…`, `0062 812…`, atau `812…`), semuanya disimpan sebagai `62812…`; aturan ini dijaga di aplikasi dan oleh *check constraint* database. Pada migrasi Tahap 4, nomor lama yang tidak valid atau bentrok dikosongkan dan nilai lamanya disimpan di kolom catatan pelanggan.
-- **Poin dan tier**: transaksi yang memilih pelanggan otomatis menambah poin, total belanja, jumlah transaksi, dan memperbarui tier **dalam transaksi database yang sama** dengan penjualan (kirim ulang tidak memberi poin dua kali; transaksi gagal tidak mengubah pelanggan).
+- **Poin dan tier**: transaksi yang memilih pelanggan otomatis menambah poin, total belanja, jumlah transaksi, dan memperbarui tier **dalam transaksi database yang sama** dengan penjualan (kirim ulang tidak memberi poin dua kali; transaksi gagal tidak mengubah pelanggan). **Tier hanya ditentukan oleh total poin terkumpul**, bukan total belanja; trigger database memaksa `tier = tier_dari(poin)` agar konsisten.
 - **Kasir**: cari pelanggan (nama atau telepon), tambah pelanggan baru di tempat, perkiraan poin yang didapat, dan struk memuat pelanggan serta poin. Tanpa memilih pelanggan, transaksi dicatat sebagai tamu (tanpa poin).
 - **Detail pelanggan**: poin, bilah kemajuan ke tier berikutnya, riwayat belanja (semua kasir), produk favorit, tombol WhatsApp.
 - **Segmentasi (pemilik)**: tier × aktivitas, daftar yang dapat disaring, dan sorotan **Perlu dihubungi** (Silver/Gold yang berisiko atau tidak aktif) dengan pesan WhatsApp siap kirim.
@@ -213,13 +213,13 @@ flowchart TD
 | Aturan | Nilai |
 |---|---|
 | Poin | 1 poin per Rp10.000 per transaksi, dibulatkan ke bawah (Rp9.999 → 0, Rp19.999 → 1) |
-| Tier | Reguler < Rp500.000 ≤ Silver < Rp2.000.000 ≤ Gold (total belanja kumulatif; tidak pernah turun) |
+| Tier | Reguler < 50 poin ≤ Silver < 200 poin ≤ Gold (total poin terkumpul; tidak pernah turun) |
 | Aktif | belanja terakhir ≤ 30 hari lalu |
 | Berisiko | 31–90 hari |
 | Tidak aktif | > 90 hari, atau belum pernah belanja dan terdaftar > 30 hari |
 | Baru | belum pernah belanja dan terdaftar ≤ 30 hari |
 
-Penukaran poin menjadi diskon belum ada (di luar cakupan tahap ini).
+Poin **hanya** berfungsi untuk akumulasi dan penentuan tier. Penukaran/redeem poin menjadi diskon atau potongan harga **belum ada** dan tidak dipakai dalam perhitungan total belanja (di luar cakupan tahap ini).
 
 ## Alur proses bisnis (Tahap 3)
 
@@ -231,8 +231,8 @@ flowchart TD
     C --> D[Stok FEFO berkurang + penjualan tercatat]
     D --> E[Poin = total / 10.000 dibulatkan ke bawah]
     E --> F[Total belanja, jumlah transaksi, belanja terakhir diperbarui]
-    F --> G{Total belanja melewati batas?}
-    G -- ya --> H[Tier naik: Silver ≥ 500 rb, Gold ≥ 2 jt]
+    F --> G{Total poin melewati batas?}
+    G -- ya --> H[Tier naik: Silver ≥ 50 poin, Gold ≥ 200 poin]
     G -- tidak --> I[Tier tetap]
     H --> J[Segmentasi: tier × aktivitas]
     I --> J
@@ -245,7 +245,7 @@ flowchart TD
 
 - **Dashboard pemilik (Beranda)**: periode hari ini / 7 hari / 30 hari / bulan ini. Daftar **Perlu tindakan** (saran pembelian, batch kedaluwarsa dan hampir kedaluwarsa, PO menunggu, produk habis, pelanggan yang perlu dihubungi, masalah integritas), kartu penjualan, laba kotor, transaksi, rata-rata, dan porsi transaksi berpelanggan (masing-masing dibandingkan dengan periode sebelumnya yang sama panjang), grafik harian, panel stok dan rantai pasok (nilai persediaan, stok kedaluwarsa, PO menunggu), panel pelanggan (tier, aktivitas, pelanggan teratas), produk terlaba, dan **aktivitas terbaru lintas modul**.
 - **Beranda kasir**: transaksi dan penjualan miliknya hari ini, pintasan mulai transaksi. **Beranda staf gudang**: ringkasan stok dan tindakan gudang. Keduanya tidak menerima angka laba, HPP, biaya, atau data agregat pelanggan.
-- **Pemeriksa integritas data**: tujuh pemeriksaan lintas modul (poin dan total belanja pelanggan sama dengan penjualannya, tier sesuai total belanja, total penjualan sama dengan jumlah itemnya, stok tidak negatif, penerimaan PO konsisten, tidak ada saran ganda). Diuji dengan data yang sengaja dirusak.
+- **Pemeriksa integritas data**: tujuh pemeriksaan lintas modul (poin dan total belanja pelanggan sama dengan penjualannya, tier sesuai total poin terkumpul, total penjualan sama dengan jumlah itemnya, stok tidak negatif, penerimaan PO konsisten, tidak ada saran ganda). Diuji dengan data yang sengaja dirusak.
 - **Angka dashboard dari database**, diuji sama persis dengan laporan keuangan, laporan produk, dan stok layak jual; batas hari memakai tanggal WIB.
 - **Uji alur penuh** (`supabase/tests/integrasi_test.sql`): terima barang → jual ke pelanggan → stok menyentuh minimum → saran → PO → terima → tier naik → laporan dan dashboard konsisten.
 
