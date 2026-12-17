@@ -27,7 +27,7 @@ export default async function PelangganDetailPage({ params }: { params: Promise<
   ])
   const riwayat = ((r.data as Riwayat[] | null) ?? []).map((x) => ({ ...x, total: Number(x.total) }))
   const favorit = ((f.data as Favorit[] | null) ?? []).map((x) => ({ ...x, qty: Number(x.qty) }))
-  const k = kemajuanTier(Number(c.total_belanja))
+  const k = kemajuanTier(Number(c.poin))
   const wa = linkWhatsapp(c.telepon, `Halo ${c.nama}, terima kasih sudah berbelanja di Toko Asri.`)
   const bisaBukaStruk = profil?.peran === 'pemilik'
 
@@ -56,7 +56,8 @@ export default async function PelangganDetailPage({ params }: { params: Promise<
           <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-brand-100" role="progressbar" aria-valuenow={k.persen} aria-valuemin={0} aria-valuemax={100} aria-label="Kemajuan menuju tier berikutnya">
             <div className="h-full rounded-full bg-gradient-to-r from-brand-400 to-brand-600 transition-[width] duration-700" style={{ width: `${k.persen}%` }} />
           </div>
-          <p className="mt-2 text-sm text-slate-600">{k.berikutnya ? `${formatRupiah(k.kurang)} lagi menuju ${labelTier(k.berikutnya)}` : 'Tier tertinggi tercapai'}</p>
+          <p className="mt-2 text-sm text-slate-600">{k.berikutnya ? `${k.kurang} poin lagi menuju ${labelTier(k.berikutnya)}` : 'Tier tertinggi tercapai'}</p>
+          <p className="mt-1 text-xs text-slate-500">Poin hanya untuk menentukan tier. Belum ada penukaran poin menjadi diskon.</p>
         </section>
         <section className="reveal rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card" style={{ '--i': 2 } as React.CSSProperties}>
           <h2 className="mb-3 text-sm font-semibold text-slate-500">Ringkasan belanja</h2>
