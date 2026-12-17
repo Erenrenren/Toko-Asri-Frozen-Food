@@ -183,6 +183,7 @@ export function Pos({ produk, pelanggan }: { produk: ProdukPos[]; pelanggan: Pel
                 <div className="min-w-0">
                   <div className="truncate font-semibold text-slate-900">{terpilih.nama} <LencanaTier tier={terpilih.tier} /></div>
                   <div className="text-xs text-slate-500">{terpilih.poin} poin{totalBayar > 0 ? ` · transaksi ini +${poinDari(totalBayar)} poin` : ''}</div>
+                  <div className="text-[11px] text-slate-400">Poin hanya untuk tier; belum ada penukaran poin.</div>
                 </div>
               </div>
               <button type="button" className={btnGhostCls} onClick={() => setPelangganId(null)}>Ganti</button>
