@@ -31,7 +31,7 @@ Buka **Beranda**.
 3. Tambahkan **Nugget Ayam 500 g × 1** (Rp36.000) dan **Mochi Es Krim 200 g × 1** (Rp32.000). Total **Rp68.000**, tampil perkiraan **+6 poin**.
 4. Pilih **Tunai**, ketik **70000** pada kolom *Uang diterima* → kembalian **Rp2.000** → **Bayar**.
 
-**Hasil di struk:** pelanggan *Eka Putri* kini **Silver** (total belanja Rp551.000, melewati batas Rp500.000), **+6 poin**, total poin **54**.
+**Hasil di struk:** pelanggan *Eka Putri* kini **Silver** (total poin **54**, melewati batas **50 poin**), **+6 poin** dari transaksi ini.
 
 > Sampaikan: harga dan HPP dibaca server saat transaksi; tombol Bayar aman dari klik ganda; transaksi, stok, dan poin tersimpan dalam satu transaksi database.
 
@@ -41,7 +41,7 @@ Muat ulang **Beranda** pemilik.
 
 - **Aktivitas terbaru** memuat *Penjualan #… Rp68.000 · Eka Putri · +6 poin* dan *Saran pembelian: Mochi Es Krim 200 g*.
 - **Perlu tindakan**: saran pembelian bertambah dari 3 menjadi **4**. *Mochi Es Krim 200 g* memiliki stok 16 dengan minimum 15; satu penjualan membuatnya tepat **15 = minimum**, sehingga sistem otomatis menyarankan pemesanan ulang (**ERP → SCM**).
-- Buka **Pelanggan → Eka Putri**: tier **Silver**, 54 poin, bilah kemajuan menuju Gold (**Rp1.449.000** lagi), riwayat belanja memuat transaksi tadi (**ERP → CRM**).
+- Buka **Pelanggan → Eka Putri**: tier **Silver**, 54 poin, bilah kemajuan menuju Gold (**146 poin** lagi), riwayat belanja memuat transaksi tadi (**ERP → CRM**).
 
 ## 4. Stok per batch, FEFO (1 menit) · kasir lalu staf gudang
 
@@ -77,6 +77,6 @@ Muat ulang **Beranda** pemilik.
 
 - **ERP**: kasir FEFO, HPP per batch, laporan laba kotor, penyesuaian stok.
 - **SCM**: saran pembelian otomatis, PO, penerimaan barang per batch dengan tanggal kedaluwarsa.
-- **CRM**: pelanggan, poin (1 poin per Rp10.000), tier (Silver ≥ Rp500.000, Gold ≥ Rp2.000.000), segmentasi.
+- **CRM**: pelanggan, poin (1 poin per Rp10.000), tier dari total poin (Silver ≥ 50, Gold ≥ 200), segmentasi. Poin hanya untuk tier; belum ada penukaran poin menjadi diskon.
 - **Integrasi**: tiga titik terhubung secara atomik di database; dashboard dan pemeriksa integritas menunjukkan data konsisten.
 - Keamanan: tiga peran dengan RLS; kasir tidak melihat laba/HPP; staf gudang tidak melihat penjualan atau pelanggan.
