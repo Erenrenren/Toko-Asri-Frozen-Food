@@ -31,7 +31,7 @@ export default async function PelangganPage({ searchParams }: { searchParams: Pr
   const urlTier = (t?: string) => `/pelanggan?${new URLSearchParams({ ...(cari ? { q: cari } : {}), ...(t ? { tier: t } : {}) })}`
   return (
     <div className="space-y-4">
-      <PageHeader title="Pelanggan" subtitle="Data pelanggan, poin, dan tier loyalitas. 1 poin per Rp10.000; Silver mulai Rp500.000, Gold mulai Rp2.000.000 total belanja." />
+      <PageHeader title="Pelanggan" subtitle="Data pelanggan, poin, dan tier loyalitas. 1 poin per Rp10.000; Silver mulai 50 poin, Gold mulai 200 poin terkumpul. Poin hanya untuk tier, belum bisa ditukar diskon." />
       <Banner error={error} ok={ok} />
       <Card>
         <form action={simpanPelanggan} key={sedangDiubah?.id ?? 'baru'} className="grid gap-3 sm:grid-cols-2">
