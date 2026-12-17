@@ -22,7 +22,7 @@ export default async function SegmenPage({ searchParams }: { searchParams: Promi
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Segmentasi Pelanggan" subtitle="Tier berdasarkan total belanja; aktivitas berdasarkan belanja terakhir (WIB): aktif ≤ 30 hari, berisiko 31–90 hari, tidak aktif > 90 hari." />
+      <PageHeader title="Segmentasi Pelanggan" subtitle="Tier berdasarkan total poin terkumpul (Silver ≥ 50, Gold ≥ 200); aktivitas berdasarkan belanja terakhir (WIB): aktif ≤ 30 hari, berisiko 31–90 hari, tidak aktif > 90 hari." />
       <Banner error={error?.message} />
 
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-7">
@@ -51,7 +51,7 @@ export default async function SegmenPage({ searchParams }: { searchParams: Promi
       <Table head={['Pelanggan', 'Tier', 'Aktivitas', 'Total belanja', 'Hari sejak belanja', 'Poin', '']}>
         {hubungi.length === 0 && <BarisKosong colSpan={7}>Tidak ada pelanggan bernilai yang berisiko hilang.</BarisKosong>}
         {hubungi.map((p) => {
-          const wa = linkWhatsapp(p.telepon, `Halo ${p.nama}, sudah lama tidak mampir ke Toko Asri. Anda masih punya ${p.poin} poin. Kami tunggu kunjungannya ya!`)
+          const wa = linkWhatsapp(p.telepon, `Halo ${p.nama}, sudah lama tidak mampir ke Toko Asri. Anda sudah mengumpulkan ${p.poin} poin. Kami tunggu kunjungannya ya!`)
           return (
             <tr key={p.id}>
               <td className="px-3 py-2 font-medium"><Link href={`/pelanggan/${p.id}`} className="text-brand-700 hover:underline">{p.nama}</Link></td>
