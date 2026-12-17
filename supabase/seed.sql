@@ -2,6 +2,14 @@
 -- Jalankan SETELAH migration, di proyek Supabase DEMO (bukan produksi).
 begin;
 
+-- Pesanan portal pembeli (bila migration pembeli sudah dijalankan) harus dihapus sebelum produk/pelanggan.
+do $$ begin
+  if to_regclass('public.customer_order_items') is not null then
+    delete from customer_order_items;
+    delete from customer_orders;
+  end if;
+end $$;
+
 delete from sale_items;                -- riwayat penjualan dulu (mereferensikan batch dan produk)
 delete from sales;
 delete from customers;               -- setelah sales (sales.customer_id mereferensikan pelanggan)
@@ -162,7 +170,7 @@ from seed_map m join customers c on c.telepon = '62812000' || lpad(m.no::text, 4
 where s.id = m.sale_id;
 
 update customers c
-set poin = x.poin, total_belanja = x.tot, jumlah_transaksi = x.n, terakhir_belanja = x.terakhir, tier = tier_dari(x.tot)
+set poin = x.poin, total_belanja = x.tot, jumlah_transaksi = x.n, terakhir_belanja = x.terakhir, tier = tier_dari(x.poin)
 from (select customer_id, sum(poin)::int as poin, sum(total) as tot, count(*)::int as n, max(created_at) as terakhir
       from sales where customer_id is not null group by customer_id) x
 where x.customer_id = c.id;
