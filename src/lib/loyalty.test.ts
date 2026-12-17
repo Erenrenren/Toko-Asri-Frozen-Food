@@ -16,30 +16,34 @@ describe('poinDari', () => {
 })
 
 describe('tierDari', () => {
-  test('batas bawah termasuk tier atas', () => {
+  test('tier hanya ditentukan oleh total poin terkumpul', () => {
     expect(tierDari(0)).toBe('reguler')
-    expect(tierDari(499999)).toBe('reguler')
-    expect(tierDari(500000)).toBe('silver')
-    expect(tierDari(1999999)).toBe('silver')
-    expect(tierDari(2000000)).toBe('gold')
+    expect(tierDari(49)).toBe('reguler')
+    expect(tierDari(50)).toBe('silver')
+    expect(tierDari(199)).toBe('silver')
+    expect(tierDari(200)).toBe('gold')
+  })
+  test('angka negatif dan bukan angka dianggap 0 poin', () => {
+    expect(tierDari(-10)).toBe('reguler')
+    expect(tierDari(Number.NaN)).toBe('reguler')
   })
 })
 
 describe('kemajuanTier', () => {
   test('reguler di tengah jalan menuju silver', () => {
-    expect(kemajuanTier(250000)).toEqual({ tier: 'reguler', berikutnya: 'silver', kurang: 250000, persen: 50 })
+    expect(kemajuanTier(25)).toEqual({ tier: 'reguler', berikutnya: 'silver', kurang: 25, persen: 50 })
   })
   test('tepat silver: menuju gold dari 0%', () => {
-    expect(kemajuanTier(500000)).toEqual({ tier: 'silver', berikutnya: 'gold', kurang: 1500000, persen: 0 })
+    expect(kemajuanTier(50)).toEqual({ tier: 'silver', berikutnya: 'gold', kurang: 150, persen: 0 })
   })
-  test('silver di tengah: 1.250.000 -> 50%', () => {
-    expect(kemajuanTier(1250000)).toEqual({ tier: 'silver', berikutnya: 'gold', kurang: 750000, persen: 50 })
+  test('silver di tengah: 125 poin -> 50%', () => {
+    expect(kemajuanTier(125)).toEqual({ tier: 'silver', berikutnya: 'gold', kurang: 75, persen: 50 })
   })
   test('gold: tidak ada tier berikutnya', () => {
-    expect(kemajuanTier(5000000)).toEqual({ tier: 'gold', berikutnya: null, kurang: 0, persen: 100 })
+    expect(kemajuanTier(500)).toEqual({ tier: 'gold', berikutnya: null, kurang: 0, persen: 100 })
   })
-  test('nol belanja', () => {
-    expect(kemajuanTier(0)).toEqual({ tier: 'reguler', berikutnya: 'silver', kurang: 500000, persen: 0 })
+  test('nol poin', () => {
+    expect(kemajuanTier(0)).toEqual({ tier: 'reguler', berikutnya: 'silver', kurang: 50, persen: 0 })
   })
 })
 
