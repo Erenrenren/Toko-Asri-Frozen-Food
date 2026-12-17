@@ -71,13 +71,13 @@ do $$ declare sid uuid; po uuid; it uuid; begin
   perform tst.assert((select status from purchase_suggestions where id = sid) = 'selesai', 'saran selesai setelah barang diterima');
 end $$;
 
--- (5) CRM: jual 5 unit -> total pelanggan TEPAT Rp500.000 -> silver
+-- (5) CRM: jual 5 unit -> total pelanggan TEPAT Rp500.000 = 50 poin -> silver
 select tst.as_user('00000000-0000-0000-0000-0000000000f2');
 select checkout('[{"product_id":"f3000000-0000-0000-0000-000000000001","qty":5}]'::jsonb,'tunai',250000,gen_random_uuid(),'f4000000-0000-0000-0000-000000000001');
 select tst.as_user('00000000-0000-0000-0000-0000000000f1');
-select tst.assert((select tier||'/'||total_belanja from customers where id='f4000000-0000-0000-0000-000000000001') = 'silver/500000', 'tepat Rp500.000 = silver');
+select tst.assert((select tier||'/'||total_belanja||'/'||poin from customers where id='f4000000-0000-0000-0000-000000000001') = 'silver/500000/50', 'tepat 50 poin = silver');
 
--- (6) terima 20 lagi (PO manual), jual 30 -> total TEPAT Rp2.000.000 -> gold; stok akhir 10
+-- (6) terima 20 lagi (PO manual), jual 30 -> total TEPAT Rp2.000.000 = 200 poin -> gold; stok akhir 10
 select tst.as_user('00000000-0000-0000-0000-0000000000f3');
 do $$ declare po uuid; it uuid; begin
   po := create_po('f1000000-0000-0000-0000-000000000001','[{"product_id":"f3000000-0000-0000-0000-000000000001","qty":20,"harga_beli":30000}]'::jsonb);
@@ -137,7 +137,8 @@ do $$ declare c text := 'f4000000-0000-0000-0000-000000000001'; begin
     perform tst.assert((select not ok from cek_integritas() where kode = 'belanja_pelanggan'), 'deteksi jumlah transaksi salah');
     raise exception 'undo';
   exception when others then if sqlerrm <> 'undo' then raise; end if; end;
-  begin   -- tier tidak sesuai total belanja
+  begin   -- tier tidak sesuai total poin (trigger penjaga dimatikan sementara di sub-transaksi)
+    perform tst.sudo('alter table customers disable trigger customers_tier');
     perform tst.sudo($q$update customers set tier = 'reguler'$q$);
     perform tst.assert((select not ok from cek_integritas() where kode = 'tier_pelanggan'), 'deteksi tier salah');
     raise exception 'undo';
