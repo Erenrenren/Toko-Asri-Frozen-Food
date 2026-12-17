@@ -29,11 +29,11 @@ select tst.assert(poin_dari(9999) = 0, 'poin 9999 = 0');
 select tst.assert(poin_dari(10000) = 1, 'poin 10000 = 1');
 select tst.assert(poin_dari(19999) = 1, 'poin 19999 = 1');
 select tst.assert(poin_dari(0) = 0, 'poin 0 = 0');
-select tst.assert(tier_dari(0) = 'reguler', 'tier 0');
-select tst.assert(tier_dari(499999) = 'reguler', 'tier 499999 reguler');
-select tst.assert(tier_dari(500000) = 'silver', 'tier 500000 silver');
-select tst.assert(tier_dari(1999999) = 'silver', 'tier 1999999 silver');
-select tst.assert(tier_dari(2000000) = 'gold', 'tier 2000000 gold');
+select tst.assert(tier_dari(0) = 'reguler', 'tier 0 poin');
+select tst.assert(tier_dari(49) = 'reguler', 'tier 49 poin reguler');
+select tst.assert(tier_dari(50) = 'silver', 'tier 50 poin silver');
+select tst.assert(tier_dari(199) = 'silver', 'tier 199 poin silver');
+select tst.assert(tier_dari(200) = 'gold', 'tier 200 poin gold');
 
 -- (2) normalisasi telepon
 select tst.assert(normalisasi_telepon('0812-3456-7890') = '6281234567890', 'format 0812-...');
@@ -79,7 +79,8 @@ select tst.sudo($q$
   select v.nama, v.tel,
          (((now() at time zone 'Asia/Jakarta')::date - v.daftar)::text || ' 09:00:00+07')::timestamptz,
          case when v.beli is null then null else (((now() at time zone 'Asia/Jakarta')::date - v.beli)::text || ' 12:00:00+07')::timestamptz end,
-         case when v.beli is null then 0 else 3 end, case when v.beli is null then 0 else 600000 end, 0, 'silver'
+         case when v.beli is null then 0 else 3 end, case when v.beli is null then 0 else 600000 end,
+         case when v.beli is null then 0 else 50 end, 'silver'
   from (values
     ('SEG baru',        '62811000001', 1,   null::int),
     ('SEG baru 30h',    '62811000002', 30,  null),
@@ -139,12 +140,12 @@ do $$ declare s uuid; begin
   perform tst.assert((select terakhir_belanja from customers where id='d3000000-0000-0000-0000-00000000000a') is not null, 'terakhir_belanja terisi');
 end $$;
 
--- (b) kumulatif tepat 500.000 -> silver; 2.000.000 -> gold
+-- (b) kumulatif tepat 50 poin -> silver; 200 poin -> gold
 do $$ declare s uuid; begin
-  s := checkout('[{"product_id":"d2000000-0000-0000-0000-000000000001","qty":38}]'::jsonb,'tunai',475000,gen_random_uuid(),'d3000000-0000-0000-0000-00000000000a');
-  perform tst.assert((select tier||'/'||total_belanja||'/'||poin from customers where id='d3000000-0000-0000-0000-00000000000a') = 'silver/500000/49', 'tepat 500000 = silver, poin 2+47');
+  s := checkout('[{"product_id":"d2000000-0000-0000-0000-000000000001","qty":39}]'::jsonb,'tunai',487500,gen_random_uuid(),'d3000000-0000-0000-0000-00000000000a');
+  perform tst.assert((select tier||'/'||total_belanja||'/'||poin from customers where id='d3000000-0000-0000-0000-00000000000a') = 'silver/512500/50', 'tepat 50 poin = silver, poin 2+48');
   s := checkout('[{"product_id":"d2000000-0000-0000-0000-000000000001","qty":120}]'::jsonb,'qris',1500000,gen_random_uuid(),'d3000000-0000-0000-0000-00000000000a');
-  perform tst.assert((select tier||'/'||total_belanja||'/'||jumlah_transaksi from customers where id='d3000000-0000-0000-0000-00000000000a') = 'gold/2000000/3', 'tepat 2000000 = gold');
+  perform tst.assert((select tier||'/'||total_belanja||'/'||jumlah_transaksi from customers where id='d3000000-0000-0000-0000-00000000000a') = 'gold/2012500/3', 'tepat 200 poin = gold');
 end $$;
 
 -- (c) pembulatan poin per transaksi: Rp9.999 -> 0 poin, total belanja tetap bertambah
@@ -207,14 +208,14 @@ do $$ declare a uuid := 'd3000000-0000-0000-0000-00000000000a'; begin
   perform tst.assert((select count(*) from sales where customer_id = a) = 3, 'kasir A langsung hanya melihat 3 penjualan miliknya');
   perform tst.assert((select count(*) from riwayat_pelanggan(a)) = 4, 'riwayat_pelanggan menampilkan semua 4 transaksi (termasuk milik kasir B)');
   perform tst.assert((select nomor from riwayat_pelanggan(a) limit 1) = (select max(nomor) from riwayat_pelanggan(a)), 'urut terbaru lebih dulu');
-  perform tst.assert((select sum(total) from riwayat_pelanggan(a)) = 25000 + 475000 + 1500000 + 12500, 'total riwayat benar');
-  perform tst.assert((select sum(poin) from riwayat_pelanggan(a)) = 2 + 47 + 150 + 1, 'poin per transaksi benar');
+  perform tst.assert((select sum(total) from riwayat_pelanggan(a)) = 25000 + 487500 + 1500000 + 12500, 'total riwayat benar');
+  perform tst.assert((select sum(poin) from riwayat_pelanggan(a)) = 2 + 48 + 150 + 1, 'poin per transaksi benar');
   perform tst.assert((select count(*) from riwayat_pelanggan(a, 0)) = 1, 'limit 0 dibatasi menjadi 1');
   perform tst.assert((select count(*) from riwayat_pelanggan(a, 1000)) = 4, 'limit 1000 dibatasi 200 (hanya 4 baris tersedia)');
   perform tst.assert((select jumlah_item from riwayat_pelanggan(a) where total = 12500) = 1, 'jumlah_item per transaksi');
   perform tst.assert((select count(*) from riwayat_pelanggan('d3000000-0000-0000-0000-00000000000b')) = 0, 'pelanggan tanpa transaksi: nol baris');
   perform tst.assert((select count(*) from riwayat_pelanggan(gen_random_uuid())) = 0, 'pelanggan tidak ada: nol baris, tanpa error');
-  perform tst.assert((select nama||'/'||qty from produk_favorit_pelanggan(a) limit 1) = 'Produk CRM/161', 'produk favorit A: qty dijumlah lintas transaksi dan batch');
+  perform tst.assert((select nama||'/'||qty from produk_favorit_pelanggan(a) limit 1) = 'Produk CRM/162', 'produk favorit A: qty dijumlah lintas transaksi dan batch');
   perform tst.assert((select string_agg(nama||':'||qty, ',' order by qty desc) from produk_favorit_pelanggan('d3000000-0000-0000-0000-00000000000c')) = 'Produk CRM:4,Produk 9999:2', 'favorit C urut qty menurun');
   perform tst.assert((select count(*) from produk_favorit_pelanggan('d3000000-0000-0000-0000-00000000000c', 1)) = 1, 'limit favorit');
 end $$;
