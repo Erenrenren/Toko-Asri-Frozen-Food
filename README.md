@@ -423,10 +423,18 @@ docs/superpowers/      dokumen desain dan rencana tiap tahap
 
 ## Keterbatasan dan pengembangan lanjut
 
-- Satu toko (bukan multi-tenant sungguhan); tanpa penagihan SaaS.
-- Pembayaran QRIS/transfer hanya dicatat sebagai label, tanpa integrasi pembayaran nyata.
-- Poin hanya terkumpul dan menentukan tier; **penukaran poin menjadi diskon belum ada**.
-- Tidak ada integrasi sensor suhu; suhu lokasi hanya data referensi.
-- Migration dijalankan manual oleh pemilik proyek (SQL Editor atau Supabase CLI).
-- Halaman diuji lewat build, tipe, dan lint serta uji SQL di Postgres lokal; belum ada uji end-to-end di browser.
-- Data contoh bersifat fiktif dan tanggalnya relatif terhadap saat seed dijalankan.
+### Keterbatasan sistem saat ini
+
+- **Belum ada integrasi sensor suhu (IoT / sensor fisik real-time)**: informasi suhu pada lokasi penyimpanan (Freezer, Chiller, dan Kering) hanya berupa data referensi rentang suhu yang diisi manual oleh pengelola toko, bukan pembacaan suhu aktual secara real-time.
+- **Satu toko saja (Single-Store)**: sistem difokuskan untuk operasional Toko Asri Frozen Food (bukan multi-tenant sungguhan) dan **tanpa penagihan SaaS**.
+- **Pembayaran QRIS/transfer hanya sebagai label metode**: metode `tunai`, `qris`, dan `transfer` dicatat sebagai label metode pembayaran tanpa integrasi payment gateway nyata atau verifikasi mutasi otomatis.
+- **Poin pelanggan hanya menentukan tier**: poin otomatis terkumpul dari transaksi untuk menentukan tier (`Reguler`, `Silver`, `Gold`), namun **penukaran poin menjadi diskon belum tersedia**.
+- **Operasional & pengujian**: migration dijalankan manual oleh pemilik proyek (SQL Editor atau Supabase CLI); modul Analitik & AI memakai fallback rule-based deterministik saat API key LLM belum diisi; data contoh bersifat fiktif dengan tanggal relatif terhadap saat seed dijalankan.
+
+### Pengembangan lanjut
+
+- **Integrasi sensor suhu real-time (monitoring cold-chain)**: menghubungkan sensor suhu fisik (IoT) pada unit freezer dan chiller untuk merekam log suhu berkala dan memberi peringatan dini bila suhu keluar dari rentang referensi.
+- **Integrasi payment gateway nyata**: verifikasi otomatis QRIS dinamis dan Virtual Account/transfer lewat webhook untuk kasir maupun pesanan online pembeli.
+- **Penukaran poin loyalitas (point redemption)**: menukar poin pelanggan menjadi potongan harga atau voucher belanja di kasir dan katalog toko.
+- **Notifikasi WhatsApp otomatis**: mengirim pembaruan status pesanan pembeli, pengingat PO/restock ke pemasok, dan follow-up pelanggan berisiko tidak aktif.
+- **Uji end-to-end browser otomatis & CI/CD migrasi**: melengkapi uji SQL/unit yang sudah ada dengan pengujian E2E browser otomatis serta pipeline deploy ke Cloudflare Workers.

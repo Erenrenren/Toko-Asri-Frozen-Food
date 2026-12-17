@@ -1,12 +1,13 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import {
-  ArrowUpRight, Calculator, CircleDollarSign, ClipboardCheck, Clock, Coins, Lightbulb, PackageX,
-  PiggyBank, Receipt, ShieldAlert, ShieldCheck, ShoppingCart, Truck, UserPlus, Users, Wallet,
+  ArrowUpRight, Calculator, CircleDollarSign, ClipboardCheck, Clock, Coins, Info, Lightbulb, PackageX,
+  PiggyBank, Receipt, Rocket, ShieldAlert, ShieldCheck, ShoppingCart, Truck, UserPlus, Users, Wallet,
 } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/format'
 import { perubahan, tindakanPerluDiambil, waktuRelatif } from '@/lib/dashboard'
+import { KETERBATASAN_SISTEM, PENGEMBANGAN_LANJUT } from '@/lib/keterbatasan'
 import { labelAktivitas, labelTier } from '@/lib/loyalty'
 import { rentangPeriode, type KodePeriode } from '@/lib/periode'
 import { hitungSegmen, perluDihubungi, SEMUA_AKTIVITAS, SEMUA_TIER, type BarisSegmen } from '@/lib/segmen'
@@ -225,6 +226,42 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
           </Panel>
         </section>
       </div>
+
+      <Panel
+        indeks={14}
+        judul="Keterbatasan dan pengembangan lanjut"
+        ikon={<Info className="size-4" />}
+        tautan={{ href: '/keterbatasan', label: 'Detail lengkap' }}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="rounded-xl border border-amber-200/70 bg-amber-50/40 p-3.5">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-amber-800">
+              <Info aria-hidden className="size-3.5" /> Keterbatasan Saat Ini
+            </div>
+            <ul className="space-y-1.5 text-xs leading-relaxed text-slate-700">
+              {KETERBATASAN_SISTEM.slice(0, 4).map((item) => (
+                <li key={item.id} className="flex items-start gap-2">
+                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-amber-500" />
+                  <span>{item.judul}.</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-xl border border-brand-200/70 bg-brand-50/40 p-3.5">
+            <div className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand-800">
+              <Rocket aria-hidden className="size-3.5" /> Pengembangan Lanjut
+            </div>
+            <ul className="space-y-1.5 text-xs leading-relaxed text-slate-700">
+              {PENGEMBANGAN_LANJUT.slice(0, 4).map((item) => (
+                <li key={item.id} className="flex items-start gap-2">
+                  <span aria-hidden className="mt-1.5 size-1.5 shrink-0 rounded-full bg-brand-600" />
+                  <span>{item.judul}.</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Panel>
     </div>
   )
 }

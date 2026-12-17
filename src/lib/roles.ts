@@ -20,25 +20,24 @@ const KASIR: MenuItem[] = [
 ]
 const LAPORAN: MenuItem = { href: '/laporan', label: 'Laporan Keuangan' }
 const ANALITIK: MenuItem = { href: '/analitik', label: 'Analitik & AI' }
+const KETERBATASAN: MenuItem = { href: '/keterbatasan', label: 'Batasan & Rencana' }
 const PELANGGAN: MenuItem = { href: '/pelanggan', label: 'Pelanggan' }
 const SEGMENTASI: MenuItem = { href: '/pelanggan/segmen', label: 'Segmentasi Pelanggan' }
-const TOKO: MenuItem[] = [
-  { href: '/toko', label: 'Katalog Toko' },
-  { href: '/toko/pesanan', label: 'Pesanan Saya' },
-]
+const TOKO: MenuItem = { href: '/toko', label: 'Katalog Toko' }
+const TOKO_PESANAN: MenuItem = { href: '/toko/pesanan', label: 'Pesanan Saya' }
 
 const MENU: Record<Peran, MenuItem[]> = {
-  pemilik: [BERANDA, ...KASIR, PELANGGAN, SEGMENTASI, ...GUDANG, PENYESUAIAN, LAPORAN, ANALITIK],
+  pemilik: [BERANDA, ...KASIR, PELANGGAN, SEGMENTASI, ...GUDANG, PENYESUAIAN, LAPORAN, ANALITIK, KETERBATASAN],
   staf_gudang: [BERANDA, ...GUDANG, PENYESUAIAN],
   kasir: [BERANDA, ...KASIR, PELANGGAN],
-  pembeli: TOKO,
+  pembeli: [TOKO, TOKO_PESANAN],
 }
 
 // Awalan rute yang boleh dibuka selain beranda ('/'), per peran.
 const PREFIX: Record<Peran, string[] | 'semua'> = {
   pemilik: 'semua',
-  staf_gudang: ['/gudang', '/toko'],
-  kasir: ['/kasir', '/pesanan', '/pelanggan', '/toko'],
+  staf_gudang: ['/gudang', '/toko', '/keterbatasan'],
+  kasir: ['/kasir', '/pesanan', '/pelanggan', '/toko', '/keterbatasan'],
   pembeli: ['/toko'],
 }
 
