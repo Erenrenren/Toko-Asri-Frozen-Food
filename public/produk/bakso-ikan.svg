@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Bakso Ikan">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f0fdfa"/>
+      <stop offset="1" stop-color="#99f6e4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#082d44" flood-opacity=".18"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#082d44" flood-opacity=".16"/>
+    </filter>
+    
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="315" fill="url(#glow)"/>
+  <g fill="#ffffff" opacity=".45">
+    <circle cx="110" cy="110" r="18"/>
+    <circle cx="690" cy="140" r="26"/>
+    <circle cx="132" cy="450" r="12"/>
+    <circle cx="670" cy="470" r="16"/>
+    <circle cx="240" cy="70" r="8"/>
+    <circle cx="570" cy="80" r="10"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45">
+    <path d="M92 290h28M106 276v28M106 280l-9-9M106 280l9-9M106 298l-9 9M106 298l9 9"/>
+    <path d="M690 330h28M704 316v28M704 320l-9-9M704 320l9-9M704 340l-9 9M704 340l9 9"/>
+  </g>
+  <ellipse cx="400" cy="514" rx="228" ry="30" fill="#082d44" opacity=".10"/>
+    <g fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round" opacity="0.72">
+    <path d="M390 280 C366 252 410 230 386 198" transform="translate(390 280) scale(1) translate(-390 -280)"/>
+    <path d="M452 288 C428 260 472 238 448 206" transform="translate(390 280) scale(1) translate(-390 -280)"/>
+    <path d="M328 292 C304 264 348 242 324 210" transform="translate(390 280) scale(1) translate(-390 -280)"/>
+  </g>
+  <defs>
+    <radialGradient id="mi" cx="36%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".58" stop-color="#f1f5f9"/><stop offset="1" stop-color="#bac7d3"/>
+    </radialGradient>
+    <linearGradient id="bowl2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ccfbf1"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#shadow)">
+    <path d="M208 328 C220 470 310 522 400 522 C490 522 580 470 592 328 Z" fill="url(#bowl2)"/>
+    <path d="M228 372 C290 404 510 404 572 372" fill="none" stroke="#5eead4" stroke-width="9" opacity=".7"/>
+    <ellipse cx="400" cy="328" rx="192" ry="42" fill="#dbeafe"/>
+    <ellipse cx="400" cy="331" rx="170" ry="32" fill="#d9f2e8"/>
+    <ellipse cx="365" cy="324" rx="80" ry="13" fill="#ecfdf5" opacity=".9"/>
+  </g>
+  <g filter="url(#soft)">
+    <circle cx="338" cy="332" r="40" fill="url(#mi)"/>
+    <circle cx="420" cy="314" r="42" fill="url(#mi)"/>
+    <circle cx="494" cy="344" r="36" fill="url(#mi)"/>
+    <circle cx="386" cy="364" r="37" fill="url(#mi)"/>
+    <circle cx="454" cy="370" r="32" fill="url(#mi)"/>
+  </g>
+  <g fill="#ffffff" opacity=".8">
+    <ellipse cx="326" cy="316" rx="13" ry="7" transform="rotate(-25 326 316)"/>
+    <ellipse cx="408" cy="298" rx="14" ry="7" transform="rotate(-25 408 298)"/>
+    <ellipse cx="484" cy="332" rx="11" ry="6" transform="rotate(-25 484 332)"/>
+  </g>
+  <g fill="#0d9488" opacity=".55">
+    <circle cx="352" cy="320" r="2.5"/><circle cx="430" cy="326" r="2.5"/><circle cx="378" cy="370" r="2.5"/><circle cx="466" cy="356" r="2.5"/>
+  </g>
+  <g fill="#22c55e"><ellipse cx="290" cy="338" rx="10" ry="4"/><ellipse cx="530" cy="342" rx="9" ry="4"/></g>
+</svg>

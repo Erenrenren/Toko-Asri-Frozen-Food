@@ -3,6 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { assertGudang } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { kembali, num, pesanGalat, str } from '@/lib/form'
+import { pesanGambarUrl } from '@/lib/produk'
 
 const PATH = '/gudang/produk'
 
@@ -15,13 +16,17 @@ export async function simpanProduk(fd: FormData) {
   const hargaJual = num(fd, 'harga_jual')
   const minStock = num(fd, 'min_stock')
   const reorderQty = num(fd, 'reorder_qty')
+  const gambarUrl = str(fd, 'gambar_url')
   if (!sku || !nama) kembali(PATH, { error: 'SKU dan nama produk wajib diisi' })
   if (!(hargaBeli >= 0) || !(hargaJual >= 0)) kembali(PATH, { error: 'Harga beli dan harga jual harus berupa angka ≥ 0' })
   if (!Number.isInteger(minStock) || minStock < 0) kembali(PATH, { error: 'Stok minimum harus bilangan bulat ≥ 0' })
   if (!Number.isInteger(reorderQty) || reorderQty < 1) kembali(PATH, { error: 'Jumlah pesan ulang harus bilangan bulat ≥ 1' })
+  const galatGambar = pesanGambarUrl(gambarUrl)
+  if (galatGambar) kembali(PATH, { error: galatGambar })
   const data = {
     sku, nama, satuan: str(fd, 'satuan') || 'pcs', supplier_id: str(fd, 'supplier_id') || null,
     harga_beli: hargaBeli, harga_jual: hargaJual, min_stock: minStock, reorder_qty: reorderQty,
+    gambar_url: gambarUrl || null,
   }
   const supabase = await createClient()
   const { error } = id ? await supabase.from('products').update(data).eq('id', id) : await supabase.from('products').insert(data)

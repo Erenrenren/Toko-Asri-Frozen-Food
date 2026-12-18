@@ -22,6 +22,7 @@ export default async function TokoKatalogPage({
     satuan: String(row.satuan),
     harga_jual: Number(row.harga_jual ?? 0),
     stok_tersedia: Number(row.stok_tersedia ?? 0),
+    gambar_url: row.gambar_url ? String(row.gambar_url) : null,
   }))
 
   let alamatAwal = ''
@@ -38,7 +39,7 @@ export default async function TokoKatalogPage({
     error ??
     (rpcErr
       ? rpcErr.message.includes('katalog_toko')
-        ? 'Skema katalog pembeli belum diterapkan di database Supabase. Jalankan migrasi supabase/migrations/20261216000100_pembeli_dan_pesanan.sql.'
+        ? 'Skema katalog pembeli belum diterapkan di database Supabase. Jalankan migrasi supabase/migrations/20261216000100_pembeli_dan_pesanan.sql dan 20261218000100_gambar_produk.sql.'
         : rpcErr.message
       : undefined)
 

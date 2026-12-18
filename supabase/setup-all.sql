@@ -1969,6 +1969,85 @@ end $$;
 revoke all on function cek_integritas() from public, anon;
 grant execute on function cek_integritas() to authenticated;
 
+-- >>> 20261218000100_gambar_produk.sql >>>
+-- Toko Asri Frozen Food (Single-Store) · Gambar produk untuk katalog pembeli.
+-- Kolom gambar_url bersifat opsional: path aset lokal (mis. /produk/nugget-ayam.svg)
+-- atau URL publik https. Katalog memakai fallback ikon bila gambar kosong/gagal dimuat.
+
+alter table products add column if not exists gambar_url text;
+comment on column products.gambar_url is
+  'URL gambar produk untuk katalog (path lokal /produk/... atau URL publik https). Opsional.';
+
+-- Isi gambar untuk produk contoh yang sudah ada tanpa menimpa URL yang diisi manual.
+update products p
+set gambar_url = v.url
+from (values
+  ('NGT-AYM-500',  '/produk/nugget-ayam.svg'),
+  ('SSG-SPI-500',  '/produk/sosis-sapi.svg'),
+  ('BKS-SPI-500',  '/produk/bakso-sapi.svg'),
+  ('DMP-AYM-250',  '/produk/dumpling-ayam.svg'),
+  ('KTG-GRG-1000', '/produk/kentang-goreng.svg'),
+  ('CKN-KRP-500',  '/produk/chicken-katsu.svg'),
+  ('AYM-POT-1000', '/produk/ayam-potong.svg'),
+  ('IKN-DOR-500',  '/produk/ikan-dori.svg'),
+  ('UDG-KPS-500',  '/produk/udang-kupas.svg'),
+  ('CMI-RNG-500',  '/produk/cumi-ring.svg'),
+  ('IKN-SLM-300',  '/produk/salmon-fillet.svg'),
+  ('BKS-IKN-500',  '/produk/bakso-ikan.svg'),
+  ('ESK-VAN-1000', '/produk/es-krim-vanilla.svg'),
+  ('ESK-COK-1000', '/produk/es-krim-cokelat.svg'),
+  ('ESK-STR-500',  '/produk/es-krim-stroberi.svg'),
+  ('MOC-ASR-200',  '/produk/mochi-es-krim.svg'),
+  ('ROT-PRT-400',  '/produk/roti-paratha.svg')
+) as v(sku, url)
+where p.sku = v.sku and p.gambar_url is null;
+
+-- Fungsi diganti signature-nya (menambah kolom gambar_url), jadi harus di-drop dulu.
+drop function if exists katalog_toko();
+create function katalog_toko()
+returns table (
+  product_id uuid,
+  sku text,
+  nama text,
+  satuan text,
+  harga_jual numeric,
+  stok_tersedia int,
+  gambar_url text
+)
+language sql stable security definer set search_path = public, pg_temp as
+$$
+  with hari as (select (now() at time zone 'Asia/Jakarta')::date as tgl),
+  layak as (
+    select b.product_id, coalesce(sum(b.qty), 0)::int as qty
+    from batches b, hari
+    where b.qty > 0 and b.tgl_kedaluwarsa > hari.tgl
+    group by b.product_id
+  ),
+  terpesan as (
+    select i.product_id, coalesce(sum(i.qty), 0)::int as qty
+    from customer_order_items i
+    join customer_orders o on o.id = i.order_id
+    where o.status in ('menunggu', 'diproses', 'siap_diambil')
+    group by i.product_id
+  )
+  select
+    p.id as product_id,
+    p.sku,
+    p.nama,
+    p.satuan,
+    p.harga_jual,
+    greatest(coalesce(l.qty, 0) - coalesce(t.qty, 0), 0)::int as stok_tersedia,
+    p.gambar_url
+  from products p
+  left join layak l on l.product_id = p.id
+  left join terpesan t on t.product_id = p.id
+  where p.aktif = true
+  order by (greatest(coalesce(l.qty, 0) - coalesce(t.qty, 0), 0) = 0), p.nama;
+$$;
+
+revoke all on function katalog_toko() from public;
+grant execute on function katalog_toko() to anon, authenticated;
+
 -- >>> seed.sql >>>
 -- Toko Asri Â· data contoh SCM (aman dijalankan ulang; menghapus data SCM lama).
 -- Jalankan SETELAH migration, di proyek Supabase DEMO (bukan produksi).
@@ -2004,24 +2083,24 @@ insert into storage_locations (id, nama, tipe, suhu_min, suhu_maks) values
   ('b0000000-0000-0000-0000-000000000003', 'Chiller 1', 'chiller', 0, 4),
   ('b0000000-0000-0000-0000-000000000004', 'Rak Kering', 'kering', 20, 28);
 
-insert into products (sku, nama, satuan, supplier_id, harga_beli, harga_jual, min_stock, reorder_qty) values
-  ('NGT-AYM-500', 'Nugget Ayam 500 g',        'pack', 'a0000000-0000-0000-0000-000000000001', 28000, 36000, 30, 60),
-  ('SSG-SPI-500', 'Sosis Sapi 500 g',         'pack', 'a0000000-0000-0000-0000-000000000001', 32000, 41000, 25, 50),
-  ('BKS-SPI-500', 'Bakso Sapi 500 g',         'pack', 'a0000000-0000-0000-0000-000000000001', 30000, 38000, 25, 50),
-  ('DMP-AYM-250', 'Dumpling Ayam 250 g',      'pack', 'a0000000-0000-0000-0000-000000000001', 18000, 25000, 20, 40),
-  ('KTG-GRG-1000','Kentang Goreng 1 kg',      'pack', 'a0000000-0000-0000-0000-000000000001', 35000, 45000, 20, 40),
-  ('CKN-KRP-500', 'Chicken Katsu 500 g',      'pack', 'a0000000-0000-0000-0000-000000000001', 40000, 52000, 15, 30),
-  ('AYM-POT-1000','Ayam Potong Beku 1 kg',    'kg',   'a0000000-0000-0000-0000-000000000001', 38000, 48000, 30, 60),
-  ('IKN-DOR-500', 'Ikan Dori Fillet 500 g',   'pack', 'a0000000-0000-0000-0000-000000000002', 45000, 58000, 20, 40),
-  ('UDG-KPS-500', 'Udang Kupas 500 g',        'pack', 'a0000000-0000-0000-0000-000000000002', 70000, 90000, 15, 30),
-  ('CMI-RNG-500', 'Cumi Ring 500 g',          'pack', 'a0000000-0000-0000-0000-000000000002', 55000, 72000, 12, 24),
-  ('IKN-SLM-300', 'Salmon Fillet 300 g',      'pack', 'a0000000-0000-0000-0000-000000000002', 85000, 110000, 10, 20),
-  ('BKS-IKN-500', 'Bakso Ikan 500 g',         'pack', 'a0000000-0000-0000-0000-000000000002', 26000, 34000, 20, 40),
-  ('ESK-VAN-1000','Es Krim Vanilla 1 L',      'pcs',  'a0000000-0000-0000-0000-000000000003', 32000, 42000, 24, 48),
-  ('ESK-COK-1000','Es Krim Cokelat 1 L',      'pcs',  'a0000000-0000-0000-0000-000000000003', 32000, 42000, 24, 48),
-  ('ESK-STR-500', 'Es Krim Stroberi 500 ml',  'pcs',  'a0000000-0000-0000-0000-000000000003', 20000, 27000, 18, 36),
-  ('MOC-ASR-200', 'Mochi Es Krim 200 g',      'pack', 'a0000000-0000-0000-0000-000000000003', 24000, 32000, 15, 30),
-  ('ROT-PRT-400', 'Roti Paratha Beku 400 g',  'pack', 'a0000000-0000-0000-0000-000000000001', 22000, 29000, 20, 40);
+insert into products (sku, nama, satuan, supplier_id, harga_beli, harga_jual, min_stock, reorder_qty, gambar_url) values
+  ('NGT-AYM-500', 'Nugget Ayam 500 g',        'pack', 'a0000000-0000-0000-0000-000000000001', 28000, 36000, 30, 60, '/produk/nugget-ayam.svg'),
+  ('SSG-SPI-500', 'Sosis Sapi 500 g',         'pack', 'a0000000-0000-0000-0000-000000000001', 32000, 41000, 25, 50, '/produk/sosis-sapi.svg'),
+  ('BKS-SPI-500', 'Bakso Sapi 500 g',         'pack', 'a0000000-0000-0000-0000-000000000001', 30000, 38000, 25, 50, '/produk/bakso-sapi.svg'),
+  ('DMP-AYM-250', 'Dumpling Ayam 250 g',      'pack', 'a0000000-0000-0000-0000-000000000001', 18000, 25000, 20, 40, '/produk/dumpling-ayam.svg'),
+  ('KTG-GRG-1000','Kentang Goreng 1 kg',      'pack', 'a0000000-0000-0000-0000-000000000001', 35000, 45000, 20, 40, '/produk/kentang-goreng.svg'),
+  ('CKN-KRP-500', 'Chicken Katsu 500 g',      'pack', 'a0000000-0000-0000-0000-000000000001', 40000, 52000, 15, 30, '/produk/chicken-katsu.svg'),
+  ('AYM-POT-1000','Ayam Potong Beku 1 kg',    'kg',   'a0000000-0000-0000-0000-000000000001', 38000, 48000, 30, 60, '/produk/ayam-potong.svg'),
+  ('IKN-DOR-500', 'Ikan Dori Fillet 500 g',   'pack', 'a0000000-0000-0000-0000-000000000002', 45000, 58000, 20, 40, '/produk/ikan-dori.svg'),
+  ('UDG-KPS-500', 'Udang Kupas 500 g',        'pack', 'a0000000-0000-0000-0000-000000000002', 70000, 90000, 15, 30, '/produk/udang-kupas.svg'),
+  ('CMI-RNG-500', 'Cumi Ring 500 g',          'pack', 'a0000000-0000-0000-0000-000000000002', 55000, 72000, 12, 24, '/produk/cumi-ring.svg'),
+  ('IKN-SLM-300', 'Salmon Fillet 300 g',      'pack', 'a0000000-0000-0000-0000-000000000002', 85000, 110000, 10, 20, '/produk/salmon-fillet.svg'),
+  ('BKS-IKN-500', 'Bakso Ikan 500 g',         'pack', 'a0000000-0000-0000-0000-000000000002', 26000, 34000, 20, 40, '/produk/bakso-ikan.svg'),
+  ('ESK-VAN-1000','Es Krim Vanilla 1 L',      'pcs',  'a0000000-0000-0000-0000-000000000003', 32000, 42000, 24, 48, '/produk/es-krim-vanilla.svg'),
+  ('ESK-COK-1000','Es Krim Cokelat 1 L',      'pcs',  'a0000000-0000-0000-0000-000000000003', 32000, 42000, 24, 48, '/produk/es-krim-cokelat.svg'),
+  ('ESK-STR-500', 'Es Krim Stroberi 500 ml',  'pcs',  'a0000000-0000-0000-0000-000000000003', 20000, 27000, 18, 36, '/produk/es-krim-stroberi.svg'),
+  ('MOC-ASR-200', 'Mochi Es Krim 200 g',      'pack', 'a0000000-0000-0000-0000-000000000003', 24000, 32000, 15, 30, '/produk/mochi-es-krim.svg'),
+  ('ROT-PRT-400', 'Roti Paratha Beku 400 g',  'pack', 'a0000000-0000-0000-0000-000000000001', 22000, 29000, 20, 40, '/produk/roti-paratha.svg');
 
 -- Batch: tanggal relatif terhadap hari ini supaya demo selalu relevan.
 -- (sku, lokasi, kode_batch, qty, hari sampai kedaluwarsa)

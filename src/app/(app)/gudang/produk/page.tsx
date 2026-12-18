@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/format'
 import { Badge, Banner, Card, Field, PageHeader, Table, btnCls, btnGhostCls, inputCls } from '@/components/ui'
@@ -34,15 +35,43 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
           <Field label="Harga jual (Rp) *"><input name="harga_jual" type="number" min="0" step="1" required defaultValue={p?.harga_jual ?? 0} className={inputCls} /></Field>
           <Field label="Stok minimum *"><input name="min_stock" type="number" min="0" step="1" required defaultValue={p?.min_stock ?? 0} className={inputCls} /></Field>
           <Field label="Jumlah pesan ulang *"><input name="reorder_qty" type="number" min="1" step="1" required defaultValue={p?.reorder_qty ?? 1} className={inputCls} /></Field>
+          <div className="sm:col-span-4">
+            <Field label="URL gambar katalog (opsional)">
+              <input
+                name="gambar_url"
+                defaultValue={p?.gambar_url ?? ''}
+                maxLength={500}
+                placeholder="/produk/nugget-ayam.svg atau https://…"
+                className={inputCls}
+              />
+            </Field>
+            <p className="mt-1 text-xs text-slate-500">
+              Pakai path aset di folder <code>public/</code> (contoh <code>/produk/nugget-ayam.svg</code>) atau URL gambar publik <code>https://…</code>. Kosongkan untuk memakai ikon bawaan.
+            </p>
+          </div>
           <div className="flex gap-2 sm:col-span-4">
             <button className={btnCls}>{p ? 'Simpan perubahan' : 'Tambah produk'}</button>
             {p && <Link href="/gudang/produk" className={btnGhostCls + ' self-center'}>Batal</Link>}
           </div>
         </form>
       </Card>
-      <Table head={['SKU', 'Produk', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
+      <Table head={['Gambar', 'SKU', 'Produk', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
         {(produk ?? []).map((x) => (
           <tr key={x.id} className={x.aktif ? '' : 'text-slate-400'}>
+            <td className="px-3 py-2">
+              {x.gambar_url ? (
+                <Image
+                  src={x.gambar_url}
+                  alt={`Gambar ${x.nama}`}
+                  width={56}
+                  height={42}
+                  unoptimized
+                  className="h-10 w-14 rounded-lg border border-slate-200 object-cover"
+                />
+              ) : (
+                <span className="grid h-10 w-14 place-items-center rounded-lg bg-slate-100 text-[10px] text-slate-400">—</span>
+              )}
+            </td>
             <td className="px-3 py-2 font-mono text-xs">{x.sku}</td>
             <td className="px-3 py-2 font-medium">{x.nama}</td>
             <td className="px-3 py-2">{x.suppliers?.nama ?? '–'}</td>

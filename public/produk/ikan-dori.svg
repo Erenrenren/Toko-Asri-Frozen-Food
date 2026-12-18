@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ikan Dori Fillet">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ecfeff"/>
+      <stop offset="1" stop-color="#a5f3fc"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#082d44" flood-opacity=".18"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#082d44" flood-opacity=".16"/>
+    </filter>
+    
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="315" fill="url(#glow)"/>
+  <g fill="#ffffff" opacity=".45">
+    <circle cx="110" cy="110" r="18"/>
+    <circle cx="690" cy="140" r="26"/>
+    <circle cx="132" cy="450" r="12"/>
+    <circle cx="670" cy="470" r="16"/>
+    <circle cx="240" cy="70" r="8"/>
+    <circle cx="570" cy="80" r="10"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45">
+    <path d="M92 290h28M106 276v28M106 280l-9-9M106 280l9-9M106 298l-9 9M106 298l9 9"/>
+    <path d="M690 330h28M704 316v28M704 320l-9-9M704 320l9-9M704 340l-9 9M704 340l9 9"/>
+  </g>
+  <ellipse cx="400" cy="514" rx="228" ry="30" fill="#082d44" opacity=".10"/>
+  
+  <g filter="url(#shadow)">
+    <ellipse cx="400" cy="418" rx="246" ry="80" fill="#ffffff"/>
+    <ellipse cx="400" cy="408" rx="202" ry="56" fill="#e8f1f6"/>
+    <ellipse cx="400" cy="404" rx="182" ry="46" fill="#ffffff"/>
+  </g>
+  <defs>
+    <linearGradient id="dori" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#f1f5f9"/><stop offset="1" stop-color="#dbe7ef"/>
+    </linearGradient>
+  </defs>
+  <g filter="url(#soft)">
+    <g transform="translate(420 368) rotate(10)">
+      <path d="M-176 -34 C-140 -78 -26 -82 62 -56 C130 -36 174 -8 154 30 C136 64 46 80 -40 60 C-112 44 -188 20 -176 -34Z" fill="url(#dori)" stroke="#c6d5e1" stroke-width="5"/>
+      <g fill="none" stroke="#d6e2ec" stroke-width="7" stroke-linecap="round">
+        <path d="M-118 -20 C-70 -34 -14 -34 28 -24"/><path d="M-126 12 C-78 -2 -20 -2 26 8"/><path d="M-90 38 C-40 26 20 28 68 38"/>
+      </g>
+    </g>
+    <g transform="translate(360 316) rotate(-14)">
+      <path d="M-180 -30 C-144 -76 -30 -80 58 -54 C124 -34 168 -6 150 30 C132 64 44 78 -42 58 C-114 42 -192 22 -180 -30Z" fill="url(#dori)" stroke="#c6d5e1" stroke-width="5"/>
+      <g fill="none" stroke="#d6e2ec" stroke-width="7" stroke-linecap="round">
+        <path d="M-124 -18 C-76 -32 -20 -32 24 -22"/><path d="M-130 12 C-82 -2 -24 -2 22 8"/><path d="M-94 36 C-44 24 16 26 64 36"/>
+      </g>
+      <path d="M-168 -22 C-176 6 -152 34 -112 46" fill="none" stroke="#fbcfe8" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+    </g>
+  </g>
+  <g filter="url(#soft)">
+    <circle cx="600" cy="390" r="42" fill="#facc15"/>
+    <circle cx="600" cy="390" r="33" fill="#fef9c3"/>
+    <path d="M600 357 V423 M567 390 H633 M577 367 L623 413 M623 367 L577 413" stroke="#facc15" stroke-width="4"/>
+  </g>
+  <g fill="#16a34a">
+    <ellipse cx="268" cy="414" rx="22" ry="8" transform="rotate(-24 268 414)"/>
+    <ellipse cx="294" cy="428" rx="17" ry="7" transform="rotate(20 294 428)"/>
+  </g>
+</svg>

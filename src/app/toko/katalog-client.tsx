@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import {
@@ -31,6 +32,32 @@ export type ProdukKatalog = {
   satuan: string
   harga_jual: number
   stok_tersedia: number
+  gambar_url: string | null
+}
+
+function GambarProduk({ src, nama }: { src: string | null; nama: string }) {
+  const [gagal, setGagal] = useState(false)
+  if (!src || gagal) {
+    return (
+      <div className="grid aspect-[4/3] w-full place-items-center bg-gradient-to-br from-brand-50 via-ice to-brand-100 text-brand-300">
+        <Snowflake aria-hidden className="size-14" strokeWidth={1.3} />
+      </div>
+    )
+  }
+  return (
+    <div className="relative aspect-[4/3] w-full overflow-hidden bg-brand-50">
+      <Image
+        src={src}
+        alt={`Gambar ${nama}`}
+        width={800}
+        height={600}
+        unoptimized
+        loading="lazy"
+        onError={() => setGagal(true)}
+        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+      />
+    </div>
+  )
 }
 
 export function KatalogTokoClient({
@@ -157,10 +184,11 @@ export function KatalogTokoClient({
               const habis = p.stok_tersedia <= 0
               const terbatas = !habis && p.stok_tersedia <= 5
               return (
-                <Card key={p.product_id} className="flex flex-col justify-between gap-3 transition hover:shadow-pop">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="rounded-lg bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-medium text-brand-700">
+                <Card key={p.product_id} className="group flex flex-col overflow-hidden !p-0 transition hover:shadow-pop">
+                  <div className="relative">
+                    <GambarProduk src={p.gambar_url} nama={p.nama} />
+                    <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
+                      <span className="rounded-lg bg-white/90 px-2 py-0.5 font-mono text-[11px] font-medium text-brand-700 shadow-xs backdrop-blur-sm">
                         {p.sku}
                       </span>
                       {habis ? (
@@ -171,50 +199,54 @@ export function KatalogTokoClient({
                         <Badge nada="sukses">Stok {p.stok_tersedia} {p.satuan}</Badge>
                       )}
                     </div>
-                    <h2 className="mt-2.5 text-base font-bold text-slate-900">{p.nama}</h2>
-                    <p className="tabular mt-1 text-lg font-extrabold text-brand-700">
-                      {formatRupiah(p.harga_jual)}
-                      <span className="text-xs font-normal text-slate-400"> / {p.satuan}</span>
-                    </p>
                   </div>
+                  <div className="flex flex-1 flex-col justify-between gap-3 p-4">
+                    <div>
+                      <h2 className="text-base font-bold text-slate-900">{p.nama}</h2>
+                      <p className="tabular mt-1 text-lg font-extrabold text-brand-700">
+                        {formatRupiah(p.harga_jual)}
+                        <span className="text-xs font-normal text-slate-400"> / {p.satuan}</span>
+                      </p>
+                    </div>
 
-                  <div className="border-t border-slate-100 pt-3">
-                    {habis ? (
-                      <button type="button" disabled className={`${btnGhostCls} w-full justify-center py-2`}>
-                        Sedang habis
-                      </button>
-                    ) : qty === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => ubahQty(p, 1)}
-                        className={`${btnCls} w-full py-2 text-xs`}
-                      >
-                        <Plus className="size-3.5" /> Tambah ke Keranjang
-                      </button>
-                    ) : (
-                      <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50 p-1">
-                        <button
-                          type="button"
-                          onClick={() => ubahQty(p, -1)}
-                          aria-label={`Kurangi ${p.nama}`}
-                          className="grid size-8 place-items-center rounded-lg bg-white text-slate-700 shadow-xs transition hover:bg-slate-50"
-                        >
-                          <Minus className="size-4" />
+                    <div className="border-t border-slate-100 pt-3">
+                      {habis ? (
+                        <button type="button" disabled className={`${btnGhostCls} w-full justify-center py-2`}>
+                          Sedang habis
                         </button>
-                        <span className="tabular text-sm font-bold text-brand-900">
-                          {qty} {p.satuan}
-                        </span>
+                      ) : qty === 0 ? (
                         <button
                           type="button"
                           onClick={() => ubahQty(p, 1)}
-                          disabled={qty >= p.stok_tersedia}
-                          aria-label={`Tambah ${p.nama}`}
-                          className="grid size-8 place-items-center rounded-lg bg-brand-700 text-white shadow-xs transition hover:bg-brand-800 disabled:opacity-40"
+                          className={`${btnCls} w-full py-2 text-xs`}
                         >
-                          <Plus className="size-4" />
+                          <Plus className="size-3.5" /> Tambah ke Keranjang
                         </button>
-                      </div>
-                    )}
+                      ) : (
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50 p-1">
+                          <button
+                            type="button"
+                            onClick={() => ubahQty(p, -1)}
+                            aria-label={`Kurangi ${p.nama}`}
+                            className="grid size-8 place-items-center rounded-lg bg-white text-slate-700 shadow-xs transition hover:bg-slate-50"
+                          >
+                            <Minus className="size-4" />
+                          </button>
+                          <span className="tabular text-sm font-bold text-brand-900">
+                            {qty} {p.satuan}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => ubahQty(p, 1)}
+                            disabled={qty >= p.stok_tersedia}
+                            aria-label={`Tambah ${p.nama}`}
+                            className="grid size-8 place-items-center rounded-lg bg-brand-700 text-white shadow-xs transition hover:bg-brand-800 disabled:opacity-40"
+                          >
+                            <Plus className="size-4" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </Card>
               )

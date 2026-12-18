@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Roti Paratha Beku">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef3c7"/>
+      <stop offset="1" stop-color="#fcd34d"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#082d44" flood-opacity=".18"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#082d44" flood-opacity=".16"/>
+    </filter>
+    
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="315" fill="url(#glow)"/>
+  <g fill="#ffffff" opacity=".45">
+    <circle cx="110" cy="110" r="18"/>
+    <circle cx="690" cy="140" r="26"/>
+    <circle cx="132" cy="450" r="12"/>
+    <circle cx="670" cy="470" r="16"/>
+    <circle cx="240" cy="70" r="8"/>
+    <circle cx="570" cy="80" r="10"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45">
+    <path d="M92 290h28M106 276v28M106 280l-9-9M106 280l9-9M106 298l-9 9M106 298l9 9"/>
+    <path d="M690 330h28M704 316v28M704 320l-9-9M704 320l9-9M704 340l-9 9M704 340l9 9"/>
+  </g>
+  <ellipse cx="400" cy="514" rx="228" ry="30" fill="#082d44" opacity=".10"/>
+  
+  <g filter="url(#shadow)">
+    <ellipse cx="400" cy="418" rx="246" ry="80" fill="#ffffff"/>
+    <ellipse cx="400" cy="408" rx="202" ry="56" fill="#e8f1f6"/>
+    <ellipse cx="400" cy="404" rx="182" ry="46" fill="#ffffff"/>
+  </g>
+  <defs>
+    <linearGradient id="pr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f8d58a"/><stop offset="1" stop-color="#e2ab52"/></linearGradient>
+  </defs>
+  <g transform="translate(408 402) rotate(-8) scale(0.95)" filter="url(#soft)">
+    <path d="M-184 0 C-190 -92 -100 -150 0 -144 C106 -154 188 -86 184 6 C190 94 102 146 2 140 C-96 150 -178 86 -184 0Z" fill="#e4af56" stroke="#d7a04f" stroke-width="5"/>
+    <path d="M-150 -46 C-104 -112 -22 -126 42 -120" fill="none" stroke="#fde7b3" stroke-width="13" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="-92" cy="-44" rx="22" ry="10" fill="#b97a24" opacity="0.55" transform="rotate(-18 -92 -44)"/><ellipse cx="-20" cy="-78" rx="26" ry="12" fill="#b97a24" opacity="0.45" transform="rotate(8 -20 -78)"/><ellipse cx="76" cy="-40" rx="24" ry="11" fill="#b97a24" opacity="0.5" transform="rotate(24 76 -40)"/><ellipse cx="116" cy="32" rx="22" ry="10" fill="#b97a24" opacity="0.5" transform="rotate(-8 116 32)"/><ellipse cx="24" cy="74" rx="30" ry="13" fill="#b97a24" opacity="0.42" transform="rotate(4 24 74)"/><ellipse cx="-72" cy="62" rx="26" ry="11" fill="#b97a24" opacity="0.5" transform="rotate(18 -72 62)"/><ellipse cx="-8" cy="6" rx="20" ry="9" fill="#b97a24" opacity="0.36" transform="rotate(-16 -8 6)"/><ellipse cx="66" cy="-4" rx="14" ry="7" fill="#b97a24" opacity="0.34" transform="rotate(10 66 -4)"/>
+  </g>
+  <g transform="translate(390 364) rotate(5) scale(0.92)" filter="url(#soft)">
+    <path d="M-184 0 C-190 -92 -100 -150 0 -144 C106 -154 188 -86 184 6 C190 94 102 146 2 140 C-96 150 -178 86 -184 0Z" fill="#eab95f" stroke="#d7a04f" stroke-width="5"/>
+    <path d="M-150 -46 C-104 -112 -22 -126 42 -120" fill="none" stroke="#fde7b3" stroke-width="13" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="-92" cy="-44" rx="22" ry="10" fill="#bd8028" opacity="0.55" transform="rotate(-18 -92 -44)"/><ellipse cx="-20" cy="-78" rx="26" ry="12" fill="#bd8028" opacity="0.45" transform="rotate(8 -20 -78)"/><ellipse cx="76" cy="-40" rx="24" ry="11" fill="#bd8028" opacity="0.5" transform="rotate(24 76 -40)"/><ellipse cx="116" cy="32" rx="22" ry="10" fill="#bd8028" opacity="0.5" transform="rotate(-8 116 32)"/><ellipse cx="24" cy="74" rx="30" ry="13" fill="#bd8028" opacity="0.42" transform="rotate(4 24 74)"/><ellipse cx="-72" cy="62" rx="26" ry="11" fill="#bd8028" opacity="0.5" transform="rotate(18 -72 62)"/><ellipse cx="-8" cy="6" rx="20" ry="9" fill="#bd8028" opacity="0.36" transform="rotate(-16 -8 6)"/><ellipse cx="66" cy="-4" rx="14" ry="7" fill="#bd8028" opacity="0.34" transform="rotate(10 66 -4)"/>
+  </g>
+  <g transform="translate(410 324) rotate(-4) scale(0.88)" filter="url(#soft)">
+    <path d="M-184 0 C-190 -92 -100 -150 0 -144 C106 -154 188 -86 184 6 C190 94 102 146 2 140 C-96 150 -178 86 -184 0Z" fill="url(#pr)" stroke="#d7a04f" stroke-width="5"/>
+    <path d="M-150 -46 C-104 -112 -22 -126 42 -120" fill="none" stroke="#fde7b3" stroke-width="13" stroke-linecap="round" opacity=".7"/>
+    <ellipse cx="-92" cy="-44" rx="22" ry="10" fill="#c98b2f" opacity="0.55" transform="rotate(-18 -92 -44)"/><ellipse cx="-20" cy="-78" rx="26" ry="12" fill="#c98b2f" opacity="0.45" transform="rotate(8 -20 -78)"/><ellipse cx="76" cy="-40" rx="24" ry="11" fill="#c98b2f" opacity="0.5" transform="rotate(24 76 -40)"/><ellipse cx="116" cy="32" rx="22" ry="10" fill="#c98b2f" opacity="0.5" transform="rotate(-8 116 32)"/><ellipse cx="24" cy="74" rx="30" ry="13" fill="#c98b2f" opacity="0.42" transform="rotate(4 24 74)"/><ellipse cx="-72" cy="62" rx="26" ry="11" fill="#c98b2f" opacity="0.5" transform="rotate(18 -72 62)"/><ellipse cx="-8" cy="6" rx="20" ry="9" fill="#c98b2f" opacity="0.36" transform="rotate(-16 -8 6)"/><ellipse cx="66" cy="-4" rx="14" ry="7" fill="#c98b2f" opacity="0.34" transform="rotate(10 66 -4)"/>
+  </g>
+  <g transform="translate(430 268) rotate(10)" filter="url(#soft)">
+    <path d="M-108 26 C-104 -34 -42 -66 20 -52 C60 -44 92 -16 96 24 C54 44 -58 48 -108 26Z" fill="url(#pr)" stroke="#d7a04f" stroke-width="4"/>
+    <ellipse cx="-18" cy="-14" rx="20" ry="8" fill="#c98b2f" opacity=".45"/>
+    <ellipse cx="42" cy="4" rx="15" ry="7" fill="#c98b2f" opacity=".4"/>
+  </g>
+  <g fill="#22c55e"><ellipse cx="272" cy="362" rx="24" ry="9" transform="rotate(-28 272 362)"/><ellipse cx="292" cy="384" rx="18" ry="7" transform="rotate(18 292 384)"/></g>
+  <g fill="#fef3c7" opacity=".9"><circle cx="572" cy="356" r="6"/><circle cx="592" cy="376" r="4"/></g>
+</svg>

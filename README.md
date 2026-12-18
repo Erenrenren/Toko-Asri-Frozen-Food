@@ -81,7 +81,7 @@ Pilih salah satu cara.
 **Cara A: SQL Editor (paling mudah)**
 
 1. Di dashboard buka **SQL Editor → New query**.
-2. Jalankan **setiap file** di `supabase/migrations/` **berurutan menurut nama** (`20261119000100_scm_schema.sql`, `20261120000100_saran_diabaikan.sql`, `20261120000200_erp_schema.sql`, `20261120000300_erp_checkout.sql`, `20261120000400_erp_adjust_report.sql`, `20261120000500_erp_hardening.sql`, `20261120000600_crm_schema.sql`, `20261120000700_crm_checkout.sql`, `20261120000800_crm_riwayat.sql`, `20261120000900_dashboard.sql`, `20261120001000_integritas.sql`, `20261120001100_integritas_minor.sql`, `20261216000100_pembeli_dan_pesanan.sql`, `20261217000100_poin_tier_konsisten.sql`): salin isinya, tempel, **Run**. Harus berhasil tanpa galat. Jika proyek Anda sudah menjalankan sebagian, cukup jalankan file yang belum dijalankan, dari yang paling awal.
+2. Jalankan **setiap file** di `supabase/migrations/` **berurutan menurut nama** (`20261119000100_scm_schema.sql`, `20261120000100_saran_diabaikan.sql`, `20261120000200_erp_schema.sql`, `20261120000300_erp_checkout.sql`, `20261120000400_erp_adjust_report.sql`, `20261120000500_erp_hardening.sql`, `20261120000600_crm_schema.sql`, `20261120000700_crm_checkout.sql`, `20261120000800_crm_riwayat.sql`, `20261120000900_dashboard.sql`, `20261120001000_integritas.sql`, `20261120001100_integritas_minor.sql`, `20261216000100_pembeli_dan_pesanan.sql`, `20261217000100_poin_tier_konsisten.sql`, `20261218000100_gambar_produk.sql`): salin isinya, tempel, **Run**. Harus berhasil tanpa galat. Jika proyek Anda sudah menjalankan sebagian, cukup jalankan file yang belum dijalankan, dari yang paling awal.
 3. Buka query baru, salin isi `supabase/seed.sql`, **Run**. Ini mengisi 3 pemasok, 4 lokasi simpan, 17 produk, 20 batch (ada yang hampir/sudah kedaluwarsa), 3 saran pembelian, 2 PO contoh, **85 transaksi penjualan** (70 dalam 30 hari terakhir + 15 yang lebih lama untuk contoh pelanggan yang menjauh), 5 riwayat penyesuaian stok, dan **25 pelanggan fiktif** (2 Gold, 8 Silver, sisanya Reguler; sebagian aktif, berisiko, atau tidak aktif).
 
 **Cara B: Supabase CLI**
@@ -247,6 +247,7 @@ flowchart TD
 - **Beranda kasir**: transaksi dan penjualan miliknya hari ini, pintasan mulai transaksi. **Beranda staf gudang**: ringkasan stok dan tindakan gudang. Keduanya tidak menerima angka laba, HPP, biaya, atau data agregat pelanggan.
 - **Pemeriksa integritas data**: tujuh pemeriksaan lintas modul (poin dan total belanja pelanggan sama dengan penjualannya, tier sesuai total poin terkumpul, total penjualan sama dengan jumlah itemnya, stok tidak negatif, penerimaan PO konsisten, tidak ada saran ganda). Diuji dengan data yang sengaja dirusak.
 - **Angka dashboard dari database**, diuji sama persis dengan laporan keuangan, laporan produk, dan stok layak jual; batas hari memakai tanggal WIB.
+- **Katalog produk (portal pembeli)**: menampilkan gambar tiap produk di kartu katalog (aset lokal di `public/produk/` atau URL gambar publik), dengan fallback ikon bila gambar kosong/gagal dimuat. Gambar diatur lewat kolom **URL gambar katalog** di Gudang → Produk.
 - **Uji alur penuh** (`supabase/tests/integrasi_test.sql`): terima barang → jual ke pelanggan → stok menyentuh minimum → saran → PO → terima → tier naik → laporan dan dashboard konsisten.
 
 ## ERD
@@ -285,6 +286,7 @@ erDiagram
         numeric harga_jual
         int min_stock
         int reorder_qty
+        text gambar_url "opsional, katalog"
     }
     storage_locations {
         uuid id PK

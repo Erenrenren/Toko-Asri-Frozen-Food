@@ -1,0 +1,80 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Sosis Sapi">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fef2f2"/>
+      <stop offset="1" stop-color="#fecaca"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="42%" r="58%">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".94"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#082d44" flood-opacity=".18"/>
+    </filter>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#082d44" flood-opacity=".16"/>
+    </filter>
+    
+  </defs>
+  <rect width="800" height="600" fill="url(#bg)"/>
+  <circle cx="400" cy="275" r="315" fill="url(#glow)"/>
+  <g fill="#ffffff" opacity=".45">
+    <circle cx="110" cy="110" r="18"/>
+    <circle cx="690" cy="140" r="26"/>
+    <circle cx="132" cy="450" r="12"/>
+    <circle cx="670" cy="470" r="16"/>
+    <circle cx="240" cy="70" r="8"/>
+    <circle cx="570" cy="80" r="10"/>
+  </g>
+  <g stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity=".45">
+    <path d="M92 290h28M106 276v28M106 280l-9-9M106 280l9-9M106 298l-9 9M106 298l9 9"/>
+    <path d="M690 330h28M704 316v28M704 320l-9-9M704 320l9-9M704 340l-9 9M704 340l9 9"/>
+  </g>
+  <ellipse cx="400" cy="514" rx="228" ry="30" fill="#082d44" opacity=".10"/>
+  
+  <g filter="url(#shadow)">
+    <ellipse cx="400" cy="418" rx="246" ry="80" fill="#ffffff"/>
+    <ellipse cx="400" cy="408" rx="202" ry="56" fill="#e8f1f6"/>
+    <ellipse cx="400" cy="404" rx="182" ry="46" fill="#ffffff"/>
+  </g>
+  <defs>
+    <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f87171"/><stop offset=".45" stop-color="#dc2626"/><stop offset="1" stop-color="#991b1b"/>
+    </linearGradient>
+  </defs>
+  <path d="M238 380 C270 340 330 348 356 376 C330 392 280 406 238 380Z" fill="#4ade80" opacity=".85"/>
+  <path d="M558 382 C530 340 470 348 444 376 C470 392 520 406 558 382Z" fill="#22c55e" opacity=".75"/>
+
+  <g transform="translate(390 398) rotate(-7) scale(1)" filter="url(#soft)">
+    <rect x="-172" y="-33" width="344" height="66" rx="33" fill="url(#sg)"/>
+    <path d="M-128 -23 C-70 -30 40 -30 118 -23" fill="none" stroke="#fecaca" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+    <g stroke="#7f1d1d" stroke-width="7" stroke-linecap="round" opacity=".65">
+      <path d="M-86 -18 L-70 18"/><path d="M-48 -18 L-32 18"/><path d="M-10 -18 L6 18"/><path d="M28 -18 L44 18"/><path d="M66 -18 L82 18"/>
+    </g>
+  </g>
+  <g transform="translate(402 358) rotate(5) scale(1)" filter="url(#soft)">
+    <rect x="-172" y="-33" width="344" height="66" rx="33" fill="url(#sg)"/>
+    <path d="M-128 -23 C-70 -30 40 -30 118 -23" fill="none" stroke="#fecaca" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+    <g stroke="#7f1d1d" stroke-width="7" stroke-linecap="round" opacity=".65">
+      <path d="M-86 -18 L-70 18"/><path d="M-48 -18 L-32 18"/><path d="M-10 -18 L6 18"/><path d="M28 -18 L44 18"/><path d="M66 -18 L82 18"/>
+    </g>
+  </g>
+  <g transform="translate(398 318) rotate(-4) scale(1)" filter="url(#soft)">
+    <rect x="-172" y="-33" width="344" height="66" rx="33" fill="url(#sg)"/>
+    <path d="M-128 -23 C-70 -30 40 -30 118 -23" fill="none" stroke="#fecaca" stroke-width="8" stroke-linecap="round" opacity=".5"/>
+    <g stroke="#7f1d1d" stroke-width="7" stroke-linecap="round" opacity=".65">
+      <path d="M-86 -18 L-70 18"/><path d="M-48 -18 L-32 18"/><path d="M-10 -18 L6 18"/><path d="M28 -18 L44 18"/><path d="M66 -18 L82 18"/>
+    </g>
+  </g>
+  <g transform="translate(398 300) rotate(-24)" filter="url(#soft)">
+    <rect x="-145" y="-28" width="290" height="56" rx="28" fill="url(#sg)"/>
+    <path d="M-104 -19 C-50 -25 36 -25 94 -19" fill="none" stroke="#fecaca" stroke-width="7" stroke-linecap="round" opacity=".5"/>
+    <g stroke="#7f1d1d" stroke-width="6" stroke-linecap="round" opacity=".6">
+      <path d="M-48 -14 L-35 15"/><path d="M-12 -14 L1 15"/><path d="M24 -14 L37 15"/>
+    </g>
+  </g>
+  <g fill="#16a34a">
+    <ellipse cx="560" cy="330" rx="26" ry="10" transform="rotate(-24 560 330)"/>
+    <ellipse cx="588" cy="350" rx="22" ry="9" transform="rotate(18 588 350)"/>
+  </g>
+</svg>
