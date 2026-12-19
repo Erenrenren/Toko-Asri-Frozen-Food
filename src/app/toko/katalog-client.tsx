@@ -17,6 +17,7 @@ import {
 } from 'lucide-react'
 import { Badge, Banner, Card, EmptyState, btnCls, btnGhostCls, inputCls, pilCls } from '@/components/ui'
 import { formatRupiah } from '@/lib/format'
+import { KATEGORI_PRODUK } from '@/lib/produk'
 import {
   hitungTotalKeranjang,
   type ItemKeranjangPembeli,
@@ -33,6 +34,7 @@ export type ProdukKatalog = {
   harga_jual: number
   stok_tersedia: number
   gambar_url: string | null
+  kategori: string | null
 }
 
 function GambarProduk({ src, nama }: { src: string | null; nama: string }) {
@@ -74,6 +76,12 @@ export function KatalogTokoClient({
   const router = useRouter()
   const [cari, setCari] = useState('')
   const [filterStok, setFilterStok] = useState<'semua' | 'tersedia'>('tersedia')
+  const [kategori, setKategori] = useState<string>('Semua')
+  // Chip kategori hanya untuk kategori yang punya produk, urut sesuai daftar baku.
+  const daftarKategori = useMemo(
+    () => KATEGORI_PRODUK.filter((k) => produk.some((p) => p.kategori === k)),
+    [produk],
+  )
   const [keranjang, setKeranjang] = useState<Record<string, number>>({})
   const [metodeBayar, setMetodeBayar] = useState<MetodeBayar>('qris')
   const [metodeAmbil, setMetodeAmbil] = useState<MetodeAmbil>('ambil_toko')
@@ -86,10 +94,11 @@ export function KatalogTokoClient({
     const q = cari.trim().toLowerCase()
     return produk.filter((p) => {
       if (filterStok === 'tersedia' && p.stok_tersedia <= 0) return false
+      if (kategori !== 'Semua' && p.kategori !== kategori) return false
       if (!q) return true
       return p.nama.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
     })
-  }, [produk, cari, filterStok])
+  }, [produk, cari, filterStok, kategori])
 
   const itemKeranjang: ItemKeranjangPembeli[] = useMemo(() => {
     const out: ItemKeranjangPembeli[] = []
@@ -167,6 +176,25 @@ export function KatalogTokoClient({
               </button>
             </div>
           </div>
+          {daftarKategori.length > 0 && (
+            <div role="group" aria-label="Kategori produk" className="-mx-1 mt-3 flex gap-2 overflow-x-auto px-1 pb-1">
+              {['Semua', ...daftarKategori].map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  aria-pressed={kategori === k}
+                  onClick={() => setKategori(k)}
+                  className={`min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition ${
+                    kategori === k
+                      ? 'border-navy-800 bg-navy-800 text-white'
+                      : 'border-slate-200 bg-white text-slate-700 hover:border-brand-300 hover:text-brand-800'
+                  }`}
+                >
+                  {k}
+                </button>
+              ))}
+            </div>
+          )}
         </Card>
 
         {tersaring.length === 0 ? (
