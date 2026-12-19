@@ -161,7 +161,7 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2"><GrafikArea data={harian} judul={`Penjualan dan laba kotor per hari (${grafik.dari === grafik.sampai ? grafik.dari : `${grafik.dari} s/d ${grafik.sampai}`})`} /></div>
+        <div className={pk.error ? "lg:col-span-3" : "lg:col-span-2"}><GrafikArea data={harian} judul={`Penjualan dan laba kotor per hari (${grafik.dari === grafik.sampai ? grafik.dari : `${grafik.dari} s/d ${grafik.sampai}`})`} /></div>
         {!pk.error && <Donat data={dataDonat} judul="Penjualan per kategori" />}
       </div>
 
