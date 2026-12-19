@@ -145,7 +145,9 @@ export function KatalogTokoClient({ produk }: { produk: ProdukKatalog[] }) {
               return (
                 <Card key={p.product_id} className="group flex flex-col overflow-hidden !p-0 transition hover:shadow-pop">
                   <div className="relative">
-                    <GambarProduk src={p.gambar_url} nama={p.nama} />
+                    <Link href={`/toko/produk/${p.product_id}`} tabIndex={-1} aria-hidden className="block">
+                      <GambarProduk src={p.gambar_url} nama={p.nama} />
+                    </Link>
                     <div className="absolute right-3 top-3">
                       {habis ? (
                         <Badge nada="bahaya">Stok habis</Badge>
