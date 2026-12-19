@@ -27,6 +27,9 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
           <div className="sm:col-span-2"><Field label="Nama produk *"><input name="nama" required defaultValue={p?.nama} className={inputCls} /></Field></div>
           <Field label="Satuan">
             <select name="satuan" defaultValue={p?.satuan ?? 'pcs'} className={inputCls}>
+              {p?.satuan && !(SATUAN_PRODUK as readonly string[]).includes(p.satuan) && (
+                <option value={p.satuan}>{p.satuan} (belum baku, pilih satuan lain)</option>
+              )}
               {SATUAN_PRODUK.map((s) => <option key={s} value={s}>{s}</option>)}
             </select>
           </Field>
