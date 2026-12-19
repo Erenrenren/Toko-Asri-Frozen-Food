@@ -20,8 +20,8 @@ import type { ProdukKatalog } from '../katalog-client'
 import { useKeranjang } from '../use-keranjang'
 
 const PILIHAN_AMBIL = [
-  { nilai: 'ambil_toko', judul: 'Ambil di toko', teks: 'Siap dalam ± 30 menit, gratis', ikon: Store },
-  { nilai: 'antar_lokal', judul: 'Antar lokal', teks: 'Kurir toko, dalam kota Semarang', ikon: Truck },
+  { nilai: 'ambil_toko', judul: 'Ambil di toko', teks: 'Ambil sendiri di Toko Asri', ikon: Store },
+  { nilai: 'antar_lokal', judul: 'Antar lokal', teks: 'Diantar kurir toko ke alamatmu', ikon: Truck },
 ] as const
 
 const PILIHAN_BAYAR = [
