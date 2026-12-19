@@ -6,10 +6,11 @@ import { IntroLogin } from './intro'
 import { FormMasuk } from './form-masuk'
 
 // Foto produk yang melayang di panel brand (ilustrasi lokal di /public/produk).
+// Di HP posisinya tetap (px); di layar lebar ukurannya mengikuti tinggi area foto sehingga tidak pernah menimpa teks.
 const FOTO = [
-  { src: '/produk/udang-kupas.svg', cls: 'right-[-1rem] top-8 w-36 rotate-[8deg] lg:right-16 lg:top-24 lg:w-72' },
-  { src: '/produk/es-krim-vanilla.svg', cls: 'right-28 top-20 w-28 -rotate-[7deg] lg:right-80 lg:top-56 lg:w-52' },
-  { src: '/produk/nugget-ayam.svg', cls: 'right-4 top-32 w-28 -rotate-3 lg:right-24 lg:top-[26rem] lg:w-56' },
+  { src: '/produk/udang-kupas.svg', cls: 'right-[-1rem] top-8 w-36 rotate-[8deg] lg:right-[6%] lg:top-[2%] lg:h-[60%] lg:w-auto' },
+  { src: '/produk/es-krim-vanilla.svg', cls: 'right-28 top-20 w-28 -rotate-[7deg] lg:right-auto lg:left-[4%] lg:top-[28%] lg:h-[44%] lg:w-auto' },
+  { src: '/produk/nugget-ayam.svg', cls: 'right-4 top-32 w-28 -rotate-3 lg:right-[22%] lg:top-auto lg:bottom-[2%] lg:h-[46%] lg:w-auto' },
 ]
 
 const POIN = ['Stok per batch, kedaluwarsa terdekat keluar lebih dulu', 'Pesan online, ambil di toko atau diantar', 'Poin dan tier pelanggan dari setiap belanja']
@@ -21,28 +22,30 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <IntroLogin />
       <main className="min-h-screen bg-ice lg:grid lg:grid-cols-[1.1fr_1fr]">
         {/* Panel brand: di HP jadi header melengkung, di layar lebar jadi panel kiri penuh */}
-        <section className="relative h-[24rem] overflow-hidden rounded-b-[2.25rem] bg-navy-800 text-white lg:sticky lg:top-0 lg:h-screen lg:rounded-none">
+        <section className="relative h-[24rem] overflow-hidden rounded-b-[2.25rem] bg-navy-800 text-white lg:sticky lg:top-0 lg:flex lg:h-screen lg:flex-col lg:rounded-none lg:px-12 lg:py-10">
           <div aria-hidden className="absolute -left-20 top-32 size-64 rounded-full bg-sky-400/15 lg:size-[28rem]" />
           <div aria-hidden className="absolute -right-10 -top-16 size-60 rounded-full bg-sky-300/10 lg:size-[26rem]" />
-          {FOTO.map((f) => (
-            <Image
-              key={f.src}
-              src={f.src}
-              alt=""
-              aria-hidden
-              width={800}
-              height={600}
-              unoptimized
-              priority
-              className={`absolute aspect-[4/3] rounded-3xl object-cover shadow-[0_24px_48px_-18px_rgb(0_0_0/0.65)] ${f.cls}`}
-            />
-          ))}
-          <div className="absolute left-6 top-8 lg:left-12 lg:top-10">
+          <div className="absolute inset-0 lg:relative lg:inset-auto lg:order-2 lg:my-6 lg:min-h-0 lg:flex-1">
+            {FOTO.map((f) => (
+              <Image
+                key={f.src}
+                src={f.src}
+                alt=""
+                aria-hidden
+                width={800}
+                height={600}
+                unoptimized
+                priority
+                className={`absolute aspect-[4/3] rounded-3xl object-cover shadow-[0_24px_48px_-18px_rgb(0_0_0/0.65)] ${f.cls}`}
+              />
+            ))}
+          </div>
+          <div className="absolute left-6 top-8 lg:static lg:order-1">
             <Logo ukuran={42} terang />
           </div>
-          <div className="absolute inset-x-6 bottom-8 lg:inset-x-12 lg:bottom-14">
+          <div className="absolute inset-x-6 bottom-8 lg:static lg:order-3">
             <span className="inline-block rounded-full bg-sky-300/15 px-3 py-1 text-xs font-bold tracking-wide text-sky-100">Fresh quality, frozen convenience</span>
-            <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.1] tracking-tight lg:text-5xl">
+            <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.1] tracking-tight lg:text-[clamp(2.5rem,4.2vw,3.25rem)]">
               Frozen segar,
               <br />
               siap kapan saja.
