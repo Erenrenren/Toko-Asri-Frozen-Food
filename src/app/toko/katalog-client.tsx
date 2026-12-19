@@ -21,7 +21,7 @@ export type ProdukKatalog = {
   kategori: string | null
 }
 
-function GambarProduk({ src, nama }: { src: string | null; nama: string }) {
+export function GambarProduk({ src, nama }: { src: string | null; nama: string }) {
   const [gagal, setGagal] = useState(false)
   if (!src || gagal) {
     return (
