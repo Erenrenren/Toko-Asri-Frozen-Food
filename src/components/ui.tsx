@@ -75,12 +75,12 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card md:p-5 ${className}`}>{children}</div>
+  return <div className={`rounded-[1.25rem] border border-slate-200/70 bg-white p-4 shadow-card md:p-5 ${className}`}>{children}</div>
 }
 
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-card">
+    <div className="overflow-x-auto rounded-[1.25rem] border border-slate-200/70 bg-white shadow-card">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50/90 text-xs uppercase tracking-wide text-slate-500">
           <tr>{head.map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-3 font-semibold">{h}</th>)}</tr>
