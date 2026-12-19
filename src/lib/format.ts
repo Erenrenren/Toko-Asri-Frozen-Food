@@ -24,3 +24,11 @@ export function ringkasRupiah(n: number): string {
   if (a >= 1e3) return satuan(a / 1e3, 'rb')
   return `${tanda}Rp${Math.round(a)}`
 }
+
+// Nomor tersimpan berformat 62… (normalisasi_telepon di SQL); tampilkan dalam format lokal 08xx-xxxx-xxxx.
+export function formatTelepon(t: string | null | undefined): string {
+  if (!t) return ''
+  const d = t.replace(/\D/g, '')
+  const lokal = d.startsWith('62') ? '0' + d.slice(2) : d
+  return lokal.replace(/^(\d{4})(\d{4})(\d+)$/, '$1-$2-$3')
+}
