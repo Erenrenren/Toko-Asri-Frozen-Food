@@ -184,7 +184,7 @@ export function KatalogTokoClient({ produk }: { produk: ProdukKatalog[] }) {
                           <Plus aria-hidden className="size-4" /> Tambah
                         </button>
                       ) : (
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50 p-1">
+                        <div className="flex items-center justify-between gap-1 rounded-2xl bg-brand-50 p-1">
                           <button
                             type="button"
                             onClick={() => ubahQty(p, -1)}
@@ -193,8 +193,9 @@ export function KatalogTokoClient({ produk }: { produk: ProdukKatalog[] }) {
                           >
                             <Minus className="size-4" />
                           </button>
-                          <span aria-live="polite" className="tabular text-sm font-bold text-brand-900">
-                            {qty} {p.satuan}
+                          <span aria-live="polite" className="tabular min-w-0 text-center text-base font-extrabold leading-none text-brand-900">
+                            {qty}
+                            <span className="sr-only"> {p.satuan} {p.nama} di keranjang</span>
                           </span>
                           <button
                             type="button"
