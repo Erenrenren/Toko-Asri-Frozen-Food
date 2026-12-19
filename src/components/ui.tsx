@@ -151,22 +151,34 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 /* ----- Kartu KPI ----- */
 export function KpiCard({
-  judul, nilai, ikon, keterangan, nada = 'info', indeks = 0,
-}: { judul: string; nilai: string; ikon: ReactNode; keterangan?: ReactNode; nada?: 'info' | 'sukses' | 'peringatan' | 'bahaya'; indeks?: number }) {
-  const warna = {
-    info: 'bg-brand-50 text-brand-600', sukses: 'bg-mint-50 text-mint-600',
-    peringatan: 'bg-amber-50 text-amber-600', bahaya: 'bg-red-50 text-red-600',
+  judul, nilai, ikon, keterangan, nada = 'info', indeks = 0, grafik, utama = false,
+}: {
+  judul: string; nilai: string; ikon: ReactNode; keterangan?: ReactNode; nada?: 'info' | 'sukses' | 'peringatan' | 'bahaya'; indeks?: number
+  // Sparkline atau visual kecil di bawah angka.
+  grafik?: ReactNode
+  // Kartu utama berlatar navy untuk angka terpenting di halaman.
+  utama?: boolean
+}) {
+  const warna = utama ? 'bg-white/10 text-sky-200' : {
+    info: 'bg-brand-50 text-brand-700', sukses: 'bg-mint-50 text-mint-700',
+    peringatan: 'bg-amber-50 text-amber-700', bahaya: 'bg-red-50 text-red-700',
   }[nada]
   return (
-    <div className="reveal group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-5" style={{ '--i': indeks } as React.CSSProperties}>
+    <div
+      className={`reveal group rounded-[1.25rem] border p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-5 ${
+        utama ? 'border-navy-600 bg-gradient-to-br from-navy-800 to-navy-600 text-white' : 'border-slate-200/70 bg-white'
+      }`}
+      style={{ '--i': indeks } as React.CSSProperties}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-slate-500">{judul}</div>
-          <div className="tabular mt-1 truncate text-2xl font-bold tracking-tight text-slate-900">{nilai}</div>
+          <div className={`text-sm font-medium ${utama ? 'text-sky-200' : 'text-slate-600'}`}>{judul}</div>
+          <div className={`tabular mt-1 truncate text-2xl font-extrabold tracking-tight ${utama ? 'text-white' : 'text-slate-900'}`}>{nilai}</div>
         </div>
         <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl transition group-hover:scale-105 ${warna}`}>{ikon}</span>
       </div>
-      {keterangan && <div className="mt-2 text-xs text-slate-500">{keterangan}</div>}
+      {grafik && <div className="mt-3">{grafik}</div>}
+      {keterangan && <div className={`mt-2 text-xs ${utama ? 'text-sky-100' : 'text-slate-600'}`}>{keterangan}</div>}
     </div>
   )
 }
