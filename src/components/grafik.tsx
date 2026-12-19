@@ -162,7 +162,7 @@ export function Donat({ data, judul }: { data: { label: string; nilai: number }[
       {total === 0 ? (
         <p className="py-8 text-center text-sm text-slate-600">Belum ada penjualan pada periode ini.</p>
       ) : (
-        <div className="flex flex-col items-center gap-5 sm:flex-row lg:flex-col xl:flex-row">
+        <div className="flex flex-col items-center gap-5">
           <div className="relative size-40 shrink-0">
             <svg viewBox="0 0 140 140" className="size-full -rotate-90" role="img" aria-label={`Porsi penjualan per kategori, total ${formatRupiah(total)}`}>
               <circle cx="70" cy="70" r={R} fill="none" stroke="#f1f5f9" strokeWidth="18" />
@@ -179,7 +179,7 @@ export function Donat({ data, judul }: { data: { label: string; nilai: number }[
             {urut.map((d, i) => (
               <li key={d.label} className="flex items-center justify-between gap-3">
                 <span className="flex min-w-0 items-center gap-2"><span aria-hidden className="size-3 shrink-0 rounded-sm" style={{ background: WARNA_DONAT[i % WARNA_DONAT.length] }} /><span className="truncate text-slate-800">{d.label}</span></span>
-                <span className="tabular shrink-0 text-slate-600"><b className="text-slate-900">{iris[i].persen}%</b> · {ringkasRupiah(d.nilai)}</span>
+                <span className="tabular shrink-0 whitespace-nowrap text-slate-600"><b className="text-slate-900">{iris[i].persen}%</b> · {ringkasRupiah(d.nilai)}</span>
               </li>
             ))}
           </ul>
