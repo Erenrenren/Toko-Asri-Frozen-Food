@@ -5,11 +5,6 @@ import { Logo } from '@/components/logo'
 import { IntroLogin } from './intro'
 import { FormMasuk } from './form-masuk'
 
-// Dijalankan sebelum paint: bila intro sudah tampil di sesi ini atau gerak dikurangi, sembunyikan overlay agar tidak berkedip.
-// (Aturan yang sama dengan perluIntro() di src/lib/nav.ts, yang diuji unit.)
-const SKRIP_INTRO =
-  "try{if(sessionStorage.getItem('asri.intro')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='skip'}catch(e){}"
-
 // Foto produk yang melayang di panel brand (ilustrasi lokal di /public/produk).
 const FOTO = [
   { src: '/produk/udang-kupas.svg', cls: 'right-[-1rem] top-8 w-36 rotate-[8deg] lg:right-16 lg:top-24 lg:w-72' },
@@ -23,7 +18,6 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { error, ok } = await searchParams
   return (
     <>
-      <script dangerouslySetInnerHTML={{ __html: SKRIP_INTRO }} />
       <IntroLogin />
       <main className="min-h-screen bg-ice lg:grid lg:grid-cols-[1.1fr_1fr]">
         {/* Panel brand: di HP jadi header melengkung, di layar lebar jadi panel kiri penuh */}
