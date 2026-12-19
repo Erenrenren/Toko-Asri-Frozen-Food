@@ -3,7 +3,7 @@ import { revalidatePath } from 'next/cache'
 import { assertGudang } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { kembali, num, pesanGalat, str } from '@/lib/form'
-import { pesanGambarUrl } from '@/lib/produk'
+import { kategoriValid, pesanGambarUrl, satuanValid } from '@/lib/produk'
 
 const PATH = '/gudang/produk'
 
@@ -21,10 +21,14 @@ export async function simpanProduk(fd: FormData) {
   if (!(hargaBeli >= 0) || !(hargaJual >= 0)) kembali(PATH, { error: 'Harga beli dan harga jual harus berupa angka ≥ 0' })
   if (!Number.isInteger(minStock) || minStock < 0) kembali(PATH, { error: 'Stok minimum harus bilangan bulat ≥ 0' })
   if (!Number.isInteger(reorderQty) || reorderQty < 1) kembali(PATH, { error: 'Jumlah pesan ulang harus bilangan bulat ≥ 1' })
+  const satuan = str(fd, 'satuan') || 'pcs'
+  const kategori = str(fd, 'kategori') || 'Olahan siap saji'
+  if (!satuanValid(satuan)) kembali(PATH, { error: 'Pilih satuan dari daftar (pcs, pack, kg, gram, box, liter)' })
+  if (!kategoriValid(kategori)) kembali(PATH, { error: 'Pilih kategori produk dari daftar' })
   const galatGambar = pesanGambarUrl(gambarUrl)
   if (galatGambar) kembali(PATH, { error: galatGambar })
   const data = {
-    sku, nama, satuan: str(fd, 'satuan') || 'pcs', supplier_id: str(fd, 'supplier_id') || null,
+    sku, nama, satuan, kategori, supplier_id: str(fd, 'supplier_id') || null,
     harga_beli: hargaBeli, harga_jual: hargaJual, min_stock: minStock, reorder_qty: reorderQty,
     gambar_url: gambarUrl || null,
   }
