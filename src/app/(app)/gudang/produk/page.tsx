@@ -65,7 +65,7 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
           </div>
         </form>
       </Card>
-      <Table head={['Gambar', 'SKU', 'Produk', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
+      <Table head={['Gambar', 'SKU', 'Produk', 'Kategori', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
         {(produk ?? []).map((x) => (
           <tr key={x.id} className={x.aktif ? '' : 'text-slate-400'}>
             <td className="px-3 py-2">
@@ -83,7 +83,8 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
               )}
             </td>
             <td className="px-3 py-2 font-mono text-xs">{x.sku}</td>
-            <td className="px-3 py-2 font-medium">{x.nama}</td>
+            <td className="px-3 py-2 font-medium">{x.nama}<span className="block text-xs font-normal text-slate-600">per {x.satuan}</span></td>
+            <td className="px-3 py-2 text-sm">{x.kategori ?? '–'}</td>
             <td className="px-3 py-2">{x.suppliers?.nama ?? '–'}</td>
             <td className="px-3 py-2">{formatRupiah(Number(x.harga_beli))}</td>
             <td className="px-3 py-2">{formatRupiah(Number(x.harga_jual))}</td>
