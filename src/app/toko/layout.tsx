@@ -5,6 +5,7 @@ import { Badge, btnGhostCls } from '@/components/ui'
 import { getSessionProfile } from '@/lib/auth'
 import { NAMA_PERAN } from '@/lib/nav'
 import { logout } from '../login/actions'
+import { NavBawah } from './nav-bawah'
 
 export default async function TokoLayout({ children }: { children: React.ReactNode }) {
   const profil = await getSessionProfile()
@@ -21,14 +22,14 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
             <nav aria-label="Navigasi pembeli" className="hidden items-center gap-1 sm:flex">
               <Link
                 href="/toko"
-                className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800"
               >
                 <ShoppingBag className="size-4 text-brand-600" /> Katalog
               </Link>
               {profil?.peran === 'pembeli' && (
                 <Link
                   href="/toko/pesanan"
-                  className="inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-slate-700 transition hover:bg-brand-50 hover:text-brand-800"
                 >
                   <ClipboardList className="size-4 text-brand-600" /> Pesanan Saya
                 </Link>
@@ -43,9 +44,6 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
               </Link>
             ) : profil ? (
               <>
-                <Link href="/toko/pesanan" className="sm:hidden inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">
-                  <ClipboardList className="size-3.5 text-brand-600" /> Pesanan
-                </Link>
                 <div className="hidden items-center gap-2 text-right sm:flex">
                   <span className="text-xs font-semibold text-slate-800">{profil.nama}</span>
                   <Badge nada="info" titik={false}>Pembeli</Badge>
@@ -63,7 +61,7 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
                 </Link>
                 <Link
                   href="/daftar"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-800"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800"
                 >
                   <UserPlus className="size-3.5" /> Daftar Pembeli
                 </Link>
@@ -73,9 +71,11 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-6xl px-4 pb-24 pt-6 sm:px-6 sm:pb-6">{children}</main>
 
-      <footer className="mt-12 border-t border-slate-200/70 bg-white/70 py-5 text-center text-xs text-slate-500">
+      {!isPengelola && <NavBawah />}
+
+      <footer className="mt-12 hidden border-t border-slate-200/70 bg-white/70 py-5 text-center text-xs text-slate-600 sm:block">
         Toko Asri Frozen Food · Fresh Quality, Frozen Convenience · Katalog &amp; Pemesanan Langsung Toko
       </footer>
     </div>
