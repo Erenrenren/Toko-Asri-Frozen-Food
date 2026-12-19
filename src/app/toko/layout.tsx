@@ -1,10 +1,9 @@
 import Link from 'next/link'
-import { ArrowLeft, ClipboardList, LogIn, LogOut, ShoppingBag, UserPlus } from 'lucide-react'
+import { ArrowLeft, ClipboardList, LogIn, ShoppingBag, UserPlus, UserRound } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { Badge, btnGhostCls } from '@/components/ui'
 import { getSessionProfile } from '@/lib/auth'
 import { NAMA_PERAN } from '@/lib/nav'
-import { logout } from '../login/actions'
 import { NavBawah } from './nav-bawah'
 
 export default async function TokoLayout({ children }: { children: React.ReactNode }) {
@@ -48,11 +47,9 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
                   <span className="text-xs font-semibold text-slate-800">{profil.nama}</span>
                   <Badge nada="info" titik={false}>Pembeli</Badge>
                 </div>
-                <form action={logout}>
-                  <button type="submit" className={btnGhostCls} title="Keluar">
-                    <LogOut className="size-3.5" /> <span className="hidden sm:inline">Keluar</span>
-                  </button>
-                </form>
+                <Link href="/toko/akun" className={btnGhostCls}>
+                  <UserRound aria-hidden className="size-4" /> <span className="hidden sm:inline">Akun</span><span className="sr-only sm:hidden">Akun</span>
+                </Link>
               </>
             ) : (
               <>

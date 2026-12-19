@@ -105,5 +105,5 @@ export async function aktifkanSebagaiPembeli(formData: FormData) {
 export async function logout() {
   const supabase = await createClient()
   await supabase.auth.signOut()
-  redirect('/login')
+  redirect('/login?ok=' + encodeURIComponent('Kamu sudah keluar. Sampai jumpa lagi!'))
 }
