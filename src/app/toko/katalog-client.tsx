@@ -96,7 +96,7 @@ export function KatalogTokoClient({
       if (filterStok === 'tersedia' && p.stok_tersedia <= 0) return false
       if (kategori !== 'Semua' && p.kategori !== kategori) return false
       if (!q) return true
-      return p.nama.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)
+      return p.nama.toLowerCase().includes(q) || (p.kategori ?? '').toLowerCase().includes(q)
     })
   }, [produk, cari, filterStok, kategori])
 
@@ -215,40 +215,42 @@ export function KatalogTokoClient({
                 <Card key={p.product_id} className="group flex flex-col overflow-hidden !p-0 transition hover:shadow-pop">
                   <div className="relative">
                     <GambarProduk src={p.gambar_url} nama={p.nama} />
-                    <div className="absolute inset-x-3 top-3 flex items-start justify-between gap-2">
-                      <span className="rounded-lg bg-white/90 px-2 py-0.5 font-mono text-[11px] font-medium text-brand-700 shadow-xs backdrop-blur-sm">
-                        {p.sku}
-                      </span>
+                    <div className="absolute right-3 top-3">
                       {habis ? (
                         <Badge nada="bahaya">Stok habis</Badge>
                       ) : terbatas ? (
                         <Badge nada="peringatan">Sisa {p.stok_tersedia} {p.satuan}</Badge>
                       ) : (
-                        <Badge nada="sukses">Stok {p.stok_tersedia} {p.satuan}</Badge>
+                        <Badge nada="sukses">Tersedia</Badge>
                       )}
                     </div>
                   </div>
                   <div className="flex flex-1 flex-col justify-between gap-3 p-4">
                     <div>
-                      <h2 className="text-base font-bold text-slate-900">{p.nama}</h2>
+                      {p.kategori && <p className="text-xs font-semibold text-slate-500">{p.kategori}</p>}
+                      <h2 className="mt-0.5 text-base font-bold text-slate-900">
+                        <Link href={`/toko/produk/${p.product_id}`} className="rounded hover:text-brand-800 hover:underline">
+                          {p.nama}
+                        </Link>
+                      </h2>
                       <p className="tabular mt-1 text-lg font-extrabold text-brand-700">
                         {formatRupiah(p.harga_jual)}
-                        <span className="text-xs font-normal text-slate-400"> / {p.satuan}</span>
+                        <span className="text-xs font-normal text-slate-500"> / {p.satuan}</span>
                       </p>
                     </div>
 
                     <div className="border-t border-slate-100 pt-3">
                       {habis ? (
-                        <button type="button" disabled className={`${btnGhostCls} w-full justify-center py-2`}>
+                        <button type="button" disabled className={`${btnGhostCls} w-full justify-center`}>
                           Sedang habis
                         </button>
                       ) : qty === 0 ? (
                         <button
                           type="button"
                           onClick={() => ubahQty(p, 1)}
-                          className={`${btnCls} w-full py-2 text-xs`}
+                          className={`${btnCls} w-full`}
                         >
-                          <Plus className="size-3.5" /> Tambah ke Keranjang
+                          <Plus aria-hidden className="size-4" /> Tambah
                         </button>
                       ) : (
                         <div className="flex items-center justify-between gap-2 rounded-xl bg-brand-50 p-1">
@@ -256,11 +258,11 @@ export function KatalogTokoClient({
                             type="button"
                             onClick={() => ubahQty(p, -1)}
                             aria-label={`Kurangi ${p.nama}`}
-                            className="grid size-8 place-items-center rounded-lg bg-white text-slate-700 shadow-xs transition hover:bg-slate-50"
+                            className="grid size-11 place-items-center rounded-xl bg-white text-slate-700 shadow-xs transition hover:bg-slate-50"
                           >
                             <Minus className="size-4" />
                           </button>
-                          <span className="tabular text-sm font-bold text-brand-900">
+                          <span aria-live="polite" className="tabular text-sm font-bold text-brand-900">
                             {qty} {p.satuan}
                           </span>
                           <button
@@ -268,7 +270,7 @@ export function KatalogTokoClient({
                             onClick={() => ubahQty(p, 1)}
                             disabled={qty >= p.stok_tersedia}
                             aria-label={`Tambah ${p.nama}`}
-                            className="grid size-8 place-items-center rounded-lg bg-brand-700 text-white shadow-xs transition hover:bg-brand-800 disabled:opacity-40"
+                            className="grid size-11 place-items-center rounded-xl bg-brand-700 text-white shadow-xs transition hover:bg-brand-800 disabled:opacity-40"
                           >
                             <Plus className="size-4" />
                           </button>
