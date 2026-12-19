@@ -91,12 +91,12 @@ const KOLOM: { status: StatusPesanan; judul: string; ikon: React.ReactNode }[] =
 
 function PapanPesanan({ pesanan }: { pesanan: OrderRow[] }) {
   return (
-    <div className="-mx-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
-      <div className="grid min-w-[60rem] grid-cols-4 gap-4">
+    <div className="-mx-4 snap-x snap-mandatory overflow-x-auto scroll-px-4 px-4 pb-2 md:mx-0 md:snap-none md:px-0">
+      <div className="flex gap-3 md:grid md:min-w-[60rem] md:grid-cols-4 md:gap-4">
         {KOLOM.map((k) => {
           const isi = pesanan.filter((o) => o.status === k.status).slice(0, k.status === 'selesai' ? 8 : 50)
           return (
-            <section key={k.status} aria-labelledby={`kolom-${k.status}`} className="flex flex-col rounded-[1.25rem] bg-slate-100/80 p-3">
+            <section key={k.status} aria-labelledby={`kolom-${k.status}`} className="flex w-[82vw] max-w-sm shrink-0 snap-start flex-col rounded-[1.25rem] bg-slate-100/80 p-3 md:w-auto md:max-w-none">
               <h2 id={`kolom-${k.status}`} className="mb-3 flex items-center justify-between px-1 text-sm font-bold text-slate-800">
                 <span className="flex items-center gap-2 text-slate-700">{k.ikon} {k.judul}</span>
                 <span className="tabular rounded-full bg-white px-2 text-xs font-bold text-slate-700">{pesanan.filter((o) => o.status === k.status).length}</span>
