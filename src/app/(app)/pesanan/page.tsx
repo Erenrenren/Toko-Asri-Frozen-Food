@@ -194,8 +194,8 @@ export default async function KelolaPesananPage({
 
       <Banner ok={ok} error={galat} />
 
-      {/* Indikator Operasional Harian 1 Toko */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Indikator per status: hanya di tampilan daftar, karena kolom papan sudah menampilkan jumlahnya */}
+      <div className={`grid gap-3 sm:grid-cols-2 lg:grid-cols-4 ${tampilan === 'papan' ? 'hidden' : ''}`}>
         <KpiCard
           judul="Menunggu Konfirmasi"
           nilai={String(count('menunggu'))}
