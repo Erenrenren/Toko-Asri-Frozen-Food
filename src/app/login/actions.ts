@@ -2,6 +2,18 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { defaultPathFor, type Peran } from '@/lib/roles'
+import { susunAlamat, wilayahValid } from '@/lib/wilayah'
+
+// Alamat dari form: jalan diketik, kecamatan & kelurahan dipilih dari dropdown.
+// Mengembalikan null bila tidak diisi, atau pesan galat bila pasangan wilayah tidak valid.
+function alamatDariForm(fd: FormData): { alamat: string | null; galat?: string } {
+  const jalan = String(fd.get('alamat') ?? '').trim()
+  const kecamatan = String(fd.get('kecamatan') ?? '').trim()
+  const kelurahan = String(fd.get('kelurahan') ?? '').trim()
+  if (!kecamatan && !kelurahan) return { alamat: jalan || null }
+  if (!wilayahValid(kecamatan, kelurahan)) return { alamat: null, galat: 'Pilih kecamatan dan kelurahan dari daftar.' }
+  return { alamat: susunAlamat(jalan, kelurahan, kecamatan) }
+}
 
 export async function login(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim()
@@ -29,8 +41,9 @@ export async function daftarPembeliAction(formData: FormData) {
   const nama = String(formData.get('nama') ?? '').trim()
   const email = String(formData.get('email') ?? '').trim()
   const telepon = String(formData.get('telepon') ?? '').trim()
-  const alamat = String(formData.get('alamat') ?? '').trim()
+  const { alamat, galat: galatAlamat } = alamatDariForm(formData)
   const password = String(formData.get('password') ?? '')
+  if (galatAlamat) redirect('/daftar?error=' + encodeURIComponent(galatAlamat))
 
   if (!nama || !email || password.length < 6) {
     redirect('/daftar?error=' + encodeURIComponent('Nama, email, dan kata sandi (minimal 6 karakter) wajib diisi.'))
@@ -52,7 +65,7 @@ export async function daftarPembeliAction(formData: FormData) {
     const { error: rpcErr } = await supabase.rpc('daftar_pembeli', {
       p_nama: nama,
       p_telepon: telepon || null,
-      p_alamat: alamat || null,
+      p_alamat: alamat,
     })
     if (rpcErr) {
       redirect('/daftar?error=' + encodeURIComponent(`Akun dibuat, tetapi gagal menyiapkan profil pembeli: ${rpcErr.message}`))
@@ -69,7 +82,8 @@ export async function daftarPembeliAction(formData: FormData) {
 export async function aktifkanSebagaiPembeli(formData: FormData) {
   const nama = String(formData.get('nama') ?? '').trim()
   const telepon = String(formData.get('telepon') ?? '').trim()
-  const alamat = String(formData.get('alamat') ?? '').trim()
+  const { alamat, galat: galatAlamat } = alamatDariForm(formData)
+  if (galatAlamat) redirect('/akun-belum-aktif?error=' + encodeURIComponent(galatAlamat))
   const supabase = await createClient()
   const {
     data: { user },
@@ -80,7 +94,7 @@ export async function aktifkanSebagaiPembeli(formData: FormData) {
   const { error } = await supabase.rpc('daftar_pembeli', {
     p_nama: namaFinal,
     p_telepon: telepon || null,
-    p_alamat: alamat || null,
+    p_alamat: alamat,
   })
   if (error) {
     redirect('/akun-belum-aktif?error=' + encodeURIComponent(error.message))
