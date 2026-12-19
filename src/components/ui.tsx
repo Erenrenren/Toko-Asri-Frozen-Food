@@ -6,7 +6,7 @@ import { CircleAlert, CircleCheck, Inbox } from 'lucide-react'
    agar seluruh halaman otomatis memakai tampilan baru. */
 
 export const inputCls =
-  'mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs ' +
+  'mt-1.5 block min-h-12 w-full rounded-2xl border-[1.5px] border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 shadow-xs ' +
   'placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:shadow-glow disabled:bg-slate-50 disabled:text-slate-400'
 
 const tombolDasar =
@@ -26,8 +26,22 @@ export const btnWaCls =
 export const btnDangerCls =
   tombolDasar + ' min-h-11 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm text-red-700 hover:bg-red-50'
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>
+// Label + kontrol. `galat` tampil tepat di bawah kolom (bukan banner di atas form) dan menyebut cara memperbaikinya;
+// `petunjuk` adalah teks bantu netral.
+export function Field({ label, children, galat, petunjuk }: { label: string; children: ReactNode; galat?: string; petunjuk?: string }) {
+  return (
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      {children}
+      {galat ? (
+        <span role="alert" className="mt-1.5 flex items-start gap-1.5 text-[13px] font-medium text-red-700">
+          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />{galat}
+        </span>
+      ) : petunjuk ? (
+        <span className="mt-1.5 block text-xs font-normal text-slate-500">{petunjuk}</span>
+      ) : null}
+    </label>
+  )
 }
 
 export function Banner({ error, ok }: { error?: string; ok?: string }) {
