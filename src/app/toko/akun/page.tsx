@@ -6,6 +6,7 @@ import { getSessionProfile } from '@/lib/auth'
 import { formatRupiah } from '@/lib/format'
 import { RUPIAH_PER_POIN, kemajuanTier, labelTier, type Tier } from '@/lib/loyalty'
 import { Card, LencanaTier } from '@/components/ui'
+import { akunPembeli } from '../data'
 import { TombolKeluar } from './keluar'
 
 export default async function AkunPembeliPage() {
@@ -14,11 +15,8 @@ export default async function AkunPembeliPage() {
   if (profil.peran !== 'pembeli') redirect('/')
 
   const supabase = await createClient()
-  const [{ data: c }, { data: { user } }] = await Promise.all([
-    supabase.from('customers').select('nama, telepon, alamat, poin, tier, total_belanja, jumlah_transaksi').eq('user_id', profil.userId).maybeSingle(),
-    supabase.auth.getUser(),
-  ])
-  const poin = Number(c?.poin ?? 0)
+  const [c, { data: { user } }] = await Promise.all([akunPembeli(supabase), supabase.auth.getUser()])
+  const poin = c?.poin ?? 0
   const tier = (c?.tier ?? 'reguler') as Tier
   const maju = kemajuanTier(poin)
 
