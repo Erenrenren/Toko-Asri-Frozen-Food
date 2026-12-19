@@ -24,7 +24,11 @@
   --color-ink-900: #082d44;
   --color-ink-950: #051f31;
 
-  --color-ice: #f4f9fc;
+  --color-ice: #eef5f9;
+
+  /* Navy header & kartu utama (redesign final): teks putih di atasnya ≥ 12:1. */
+  --color-navy-600: #0c4a6e;
+  --color-navy-800: #062a40;
 
   /* Teks redup: nilai default Tailwind slate-500/400 sedikit di bawah kontras WCAG AA (4,5:1) pada latar es. */
   --color-slate-500: #4f6076;
@@ -34,10 +38,11 @@
   --color-mint-600: #059669;
   --color-mint-700: #047857;
 
-  --radius-card: 1rem;
+  --radius-card: 1.25rem;
   --shadow-card: 0 1px 2px rgb(8 47 73 / 0.04), 0 6px 20px -8px rgb(8 47 73 / 0.10);
   --shadow-pop: 0 2px 4px rgb(8 47 73 / 0.05), 0 18px 40px -12px rgb(8 47 73 / 0.22);
   --shadow-glow: 0 0 0 4px rgb(14 165 233 / 0.14);
+  --shadow-float: 0 2px 4px rgb(8 47 73 / 0.04), 0 24px 48px -24px rgb(8 47 73 / 0.30);
 
   --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
