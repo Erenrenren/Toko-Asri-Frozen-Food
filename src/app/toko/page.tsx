@@ -3,7 +3,8 @@ import { ClipboardList, Snowflake } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getSessionProfile } from '@/lib/auth'
 import { Banner, PageHeader, btnGhostCls } from '@/components/ui'
-import { KatalogTokoClient, type ProdukKatalog } from './katalog-client'
+import { KatalogTokoClient } from './katalog-client'
+import { ambilKatalog } from './data'
 
 export default async function TokoKatalogPage({
   searchParams,
@@ -13,29 +14,7 @@ export default async function TokoKatalogPage({
   const { ok, error } = await searchParams
   const [supabase, profil] = await Promise.all([createClient(), getSessionProfile()])
 
-  const { data, error: rpcErr } = await supabase.rpc('katalog_toko')
-
-  const produk: ProdukKatalog[] = ((data as Array<Record<string, unknown>> | null) ?? []).map((row) => ({
-    product_id: String(row.product_id),
-    sku: String(row.sku),
-    nama: String(row.nama),
-    satuan: String(row.satuan),
-    harga_jual: Number(row.harga_jual ?? 0),
-    stok_tersedia: Number(row.stok_tersedia ?? 0),
-    gambar_url: row.gambar_url ? String(row.gambar_url) : null,
-    // Kolom kategori datang dari migration 20261219000100; sebelum diterapkan nilainya null.
-    kategori: row.kategori ? String(row.kategori) : null,
-  }))
-
-  let alamatAwal = ''
-  if (profil?.peran === 'pembeli') {
-    const { data: cust } = await supabase
-      .from('customers')
-      .select('alamat')
-      .eq('user_id', profil.userId)
-      .maybeSingle()
-    alamatAwal = cust?.alamat ?? ''
-  }
+  const { produk, error: rpcErr } = await ambilKatalog(supabase)
 
   const galat =
     error ??
@@ -81,12 +60,7 @@ export default async function TokoKatalogPage({
 
       <Banner ok={ok} error={galat} />
 
-      <KatalogTokoClient
-        produk={produk}
-        isPembeli={profil?.peran === 'pembeli'}
-        isPengelola={Boolean(profil && profil.peran !== 'pembeli')}
-        alamatAwal={alamatAwal}
-      />
+      <KatalogTokoClient produk={produk} />
     </div>
   )
 }
