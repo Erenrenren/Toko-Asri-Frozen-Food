@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
-import { canAccess, defaultPathFor, type Peran } from '@/lib/roles'
+import { canAccess, defaultPathFor, halamanPublik, type Peran } from '@/lib/roles'
 
 function redirectTo(request: NextRequest, path: string, from: NextResponse) {
   const res = NextResponse.redirect(new URL(path, request.url))
@@ -8,15 +8,13 @@ function redirectTo(request: NextRequest, path: string, from: NextResponse) {
   return res
 }
 
-const PUBLIK = ['/login', '/daftar', '/toko']
-
 export async function proxy(request: NextRequest) {
   const { response, user, supabase } = await updateSession(request)
   const path = request.nextUrl.pathname
 
   if (!user) {
     // Pengunjung publik boleh melihat halaman masuk, daftar pembeli, dan katalog toko (/toko) tanpa mengekspos data internal.
-    if (PUBLIK.includes(path)) return response
+    if (halamanPublik(path)) return response
     if (path.startsWith('/api/')) {
       return NextResponse.json({ error: 'Silakan masuk terlebih dahulu.' }, { status: 401 })
     }
