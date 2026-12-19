@@ -13,16 +13,18 @@ const tombolDasar =
   'inline-flex select-none items-center justify-center gap-2 font-semibold transition active:scale-[0.98] ' +
   'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
 
+// Semua tombol minimal 44 px (target sentuh WCAG 2.5.5). Tombol utama: gradasi brand-700 → brand-800,
+// teks putih kontras ≥ 5,9:1 di titik paling terang.
 export const btnCls =
-  tombolDasar + ' rounded-xl bg-brand-700 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-brand-800 hover:shadow-md'
+  tombolDasar + ' min-h-11 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-800 px-5 py-2.5 text-sm text-white shadow-[0_14px_24px_-12px_rgb(3_105_161/0.9)] hover:from-brand-800 hover:to-brand-900'
 export const btnGhostCls =
-  tombolDasar + ' rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800'
+  tombolDasar + ' min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800'
 export const btnSoftCls =
-  tombolDasar + ' rounded-xl bg-brand-50 px-4 py-2.5 text-sm text-brand-800 hover:bg-brand-100'
+  tombolDasar + ' min-h-11 rounded-2xl bg-brand-50 px-4 py-2.5 text-sm text-brand-800 hover:bg-brand-100'
 export const btnWaCls =
-  tombolDasar + ' rounded-lg border border-mint-100 bg-mint-50 px-3 py-1.5 text-xs text-mint-700 hover:bg-mint-100'
+  tombolDasar + ' min-h-11 rounded-xl border border-mint-100 bg-mint-50 px-3.5 py-2 text-sm text-mint-700 hover:bg-mint-100'
 export const btnDangerCls =
-  tombolDasar + ' rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs text-red-700 hover:bg-red-50'
+  tombolDasar + ' min-h-11 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm text-red-700 hover:bg-red-50'
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>
