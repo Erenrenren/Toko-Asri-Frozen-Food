@@ -16,7 +16,7 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-4">
             <Link href="/toko" aria-label="Katalog Toko Asri Frozen Food">
-              <Logo ukuran={34} />
+              <Logo ukuran={34} ringkas />
             </Link>
             <nav aria-label="Navigasi pembeli" className="hidden items-center gap-1 sm:flex">
               <Link
@@ -54,13 +54,13 @@ export default async function TokoLayout({ children }: { children: React.ReactNo
             ) : (
               <>
                 <Link href="/login" className={btnGhostCls}>
-                  <LogIn className="size-3.5" /> Masuk
+                  <LogIn aria-hidden className="size-4" /> Masuk
                 </Link>
                 <Link
                   href="/daftar"
                   className="inline-flex min-h-11 items-center gap-1.5 rounded-xl bg-brand-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800"
                 >
-                  <UserPlus className="size-3.5" /> Daftar Pembeli
+                  <UserPlus aria-hidden className="size-4" /> Daftar<span className="hidden sm:inline">&nbsp;Pembeli</span>
                 </Link>
               </>
             )}
