@@ -121,3 +121,13 @@ h1, h2, h3 { letter-spacing: -0.015em; }
   .no-print { display: none !important; }
   .struk { width: min(80mm, 100%); margin-inline: auto; box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
 }
+
+/* Isian otomatis browser (Chrome) memberi latar biru pada kolom; pertahankan latar putih agar senada dengan bingkai. */
+.kolom-masuk:-webkit-autofill,
+.kolom-masuk:-webkit-autofill:hover,
+.kolom-masuk:-webkit-autofill:focus {
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  -webkit-text-fill-color: #0f172a;
+  caret-color: #0f172a;
+  transition: background-color 9999s;
+}
