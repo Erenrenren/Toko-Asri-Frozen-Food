@@ -79,3 +79,26 @@ export function validasiPesananPembeli(input: {
   }
   return null
 }
+
+// Slot waktu ambil/antar. Belum ada kolom khusus di database, jadi slot disimpan
+// di awal catatan pesanan dengan format tetap agar mudah dibaca staf dan disaring nanti.
+export const SLOT_WAKTU = ['09.00–12.00', '12.00–15.00', '15.00–18.00', '18.00–20.00'] as const
+export type SlotWaktu = (typeof SLOT_WAKTU)[number]
+
+export function susunCatatanPesanan(slot: string | undefined, catatan: string | undefined): string {
+  const isi = (catatan ?? '').trim().replace(/\s+/g, ' ')
+  const s = SLOT_WAKTU.find((x) => x === slot)
+  return [s ? `[Slot ${s}]` : '', isi].filter(Boolean).join(' ').slice(0, 200)
+}
+
+export function slotDariCatatan(catatan: string | null | undefined): { slot?: SlotWaktu; sisa: string } {
+  const m = /^\[Slot ([^\]]+)\]\s*/.exec(catatan ?? '')
+  const slot = SLOT_WAKTU.find((x) => x === m?.[1])
+  return slot && m ? { slot, sisa: (catatan ?? '').slice(m[0].length) } : { sisa: catatan ?? '' }
+}
+
+// Kode ambil yang ditunjukkan pembeli ke kasir: nomor pesanan + 4 karakter awal ID (tidak bisa ditebak dari nomor saja).
+export function kodeAmbil(nomor: number, id: string): string {
+  const potongan = id.replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase()
+  return `ASR-${String(nomor).padStart(4, '0')}-${potongan}`
+}

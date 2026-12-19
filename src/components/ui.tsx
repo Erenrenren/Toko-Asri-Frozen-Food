@@ -6,26 +6,42 @@ import { CircleAlert, CircleCheck, Inbox } from 'lucide-react'
    agar seluruh halaman otomatis memakai tampilan baru. */
 
 export const inputCls =
-  'mt-1.5 block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-xs ' +
+  'mt-1.5 block min-h-12 w-full rounded-2xl border-[1.5px] border-slate-300 bg-white px-4 py-3 text-[15px] text-slate-900 shadow-xs ' +
   'placeholder:text-slate-400 transition focus:border-brand-500 focus:outline-none focus:shadow-glow disabled:bg-slate-50 disabled:text-slate-400'
 
 const tombolDasar =
   'inline-flex select-none items-center justify-center gap-2 font-semibold transition active:scale-[0.98] ' +
   'disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100'
 
+// Semua tombol minimal 44 px (target sentuh WCAG 2.5.5). Tombol utama: gradasi brand-700 → brand-800,
+// teks putih kontras ≥ 5,9:1 di titik paling terang.
 export const btnCls =
-  tombolDasar + ' rounded-xl bg-brand-700 px-4 py-2.5 text-sm text-white shadow-sm hover:bg-brand-800 hover:shadow-md'
+  tombolDasar + ' min-h-11 rounded-2xl bg-gradient-to-br from-brand-700 to-brand-800 px-5 py-2.5 text-sm text-white shadow-[0_14px_24px_-12px_rgb(3_105_161/0.9)] hover:from-brand-800 hover:to-brand-900'
 export const btnGhostCls =
-  tombolDasar + ' rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800'
+  tombolDasar + ' min-h-11 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800'
 export const btnSoftCls =
-  tombolDasar + ' rounded-xl bg-brand-50 px-4 py-2.5 text-sm text-brand-800 hover:bg-brand-100'
+  tombolDasar + ' min-h-11 rounded-2xl bg-brand-50 px-4 py-2.5 text-sm text-brand-800 hover:bg-brand-100'
 export const btnWaCls =
-  tombolDasar + ' rounded-lg border border-mint-100 bg-mint-50 px-3 py-1.5 text-xs text-mint-700 hover:bg-mint-100'
+  tombolDasar + ' min-h-11 rounded-xl border border-mint-100 bg-mint-50 px-3.5 py-2 text-sm text-mint-700 hover:bg-mint-100'
 export const btnDangerCls =
-  tombolDasar + ' rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs text-red-700 hover:bg-red-50'
+  tombolDasar + ' min-h-11 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-sm text-red-700 hover:bg-red-50'
 
-export function Field({ label, children }: { label: string; children: ReactNode }) {
-  return <label className="block text-sm font-medium text-slate-700">{label}{children}</label>
+// Label + kontrol. `galat` tampil tepat di bawah kolom (bukan banner di atas form) dan menyebut cara memperbaikinya;
+// `petunjuk` adalah teks bantu netral.
+export function Field({ label, children, galat, petunjuk }: { label: string; children: ReactNode; galat?: string; petunjuk?: string }) {
+  return (
+    <label className="block text-sm font-semibold text-slate-700">
+      {label}
+      {children}
+      {galat ? (
+        <span role="alert" className="mt-1.5 flex items-start gap-1.5 text-[13px] font-medium text-red-700">
+          <CircleAlert aria-hidden className="mt-0.5 size-3.5 shrink-0" />{galat}
+        </span>
+      ) : petunjuk ? (
+        <span className="mt-1.5 block text-xs font-normal text-slate-500">{petunjuk}</span>
+      ) : null}
+    </label>
+  )
 }
 
 export function Banner({ error, ok }: { error?: string; ok?: string }) {
@@ -59,12 +75,12 @@ export function PageHeader({ title, subtitle, children }: { title: string; subti
 }
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card md:p-5 ${className}`}>{children}</div>
+  return <div className={`rounded-[1.25rem] border border-slate-200/70 bg-white p-4 shadow-card md:p-5 ${className}`}>{children}</div>
 }
 
 export function Table({ head, children }: { head: string[]; children: ReactNode }) {
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white shadow-card">
+    <div className="overflow-x-auto rounded-[1.25rem] border border-slate-200/70 bg-white shadow-card">
       <table className="w-full text-left text-sm">
         <thead className="bg-slate-50/90 text-xs uppercase tracking-wide text-slate-500">
           <tr>{head.map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-3 font-semibold">{h}</th>)}</tr>
@@ -135,22 +151,34 @@ export function Skeleton({ className = '' }: { className?: string }) {
 
 /* ----- Kartu KPI ----- */
 export function KpiCard({
-  judul, nilai, ikon, keterangan, nada = 'info', indeks = 0,
-}: { judul: string; nilai: string; ikon: ReactNode; keterangan?: ReactNode; nada?: 'info' | 'sukses' | 'peringatan' | 'bahaya'; indeks?: number }) {
-  const warna = {
-    info: 'bg-brand-50 text-brand-600', sukses: 'bg-mint-50 text-mint-600',
-    peringatan: 'bg-amber-50 text-amber-600', bahaya: 'bg-red-50 text-red-600',
+  judul, nilai, ikon, keterangan, nada = 'info', indeks = 0, grafik, utama = false,
+}: {
+  judul: string; nilai: string; ikon: ReactNode; keterangan?: ReactNode; nada?: 'info' | 'sukses' | 'peringatan' | 'bahaya'; indeks?: number
+  // Sparkline atau visual kecil di bawah angka.
+  grafik?: ReactNode
+  // Kartu utama berlatar navy untuk angka terpenting di halaman.
+  utama?: boolean
+}) {
+  const warna = utama ? 'bg-white/10 text-sky-200' : {
+    info: 'bg-brand-50 text-brand-700', sukses: 'bg-mint-50 text-mint-700',
+    peringatan: 'bg-amber-50 text-amber-700', bahaya: 'bg-red-50 text-red-700',
   }[nada]
   return (
-    <div className="reveal group rounded-2xl border border-slate-200/80 bg-white p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-5" style={{ '--i': indeks } as React.CSSProperties}>
+    <div
+      className={`reveal group rounded-[1.25rem] border p-4 shadow-card transition duration-200 hover:-translate-y-0.5 hover:shadow-pop md:p-5 ${
+        utama ? 'border-navy-600 bg-gradient-to-br from-navy-800 to-navy-600 text-white' : 'border-slate-200/70 bg-white'
+      }`}
+      style={{ '--i': indeks } as React.CSSProperties}
+    >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <div className="text-sm font-medium text-slate-500">{judul}</div>
-          <div className="tabular mt-1 truncate text-2xl font-bold tracking-tight text-slate-900">{nilai}</div>
+          <div className={`text-sm font-medium ${utama ? 'text-sky-200' : 'text-slate-600'}`}>{judul}</div>
+          <div className={`tabular mt-1 truncate text-2xl font-extrabold tracking-tight ${utama ? 'text-white' : 'text-slate-900'}`}>{nilai}</div>
         </div>
         <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl transition group-hover:scale-105 ${warna}`}>{ikon}</span>
       </div>
-      {keterangan && <div className="mt-2 text-xs text-slate-500">{keterangan}</div>}
+      {grafik && <div className="mt-3">{grafik}</div>}
+      {keterangan && <div className={`mt-2 text-xs ${utama ? 'text-sky-100' : 'text-slate-600'}`}>{keterangan}</div>}
     </div>
   )
 }

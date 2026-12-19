@@ -43,6 +43,10 @@ const nol = { saranTerbuka: 0, batchKedaluwarsa: 0, batchHampir: 0, poMenunggu: 
 
 describe('tindakanPerluDiambil', () => {
   test('semua nol -> kosong', () => expect(tindakanPerluDiambil(nol)).toEqual([]))
+  test('pesanan pembeli menunggu masuk sebagai tindakan mendesak ke /pesanan', () => {
+    const r = tindakanPerluDiambil({ ...nol, pesananMenunggu: 4 })
+    expect(r).toEqual([{ kode: 'pesanan', tingkat: 'mendesak', tautan: '/pesanan', teks: '4 pesanan pembeli menunggu konfirmasi' }])
+  })
   test('hanya item > 0 dengan tautan dan tingkat yang benar', () => {
     const r = tindakanPerluDiambil({ ...nol, saranTerbuka: 3, pelangganPerluDihubungi: 2 })
     expect(r.map((t) => [t.kode, t.tingkat, t.tautan])).toEqual([

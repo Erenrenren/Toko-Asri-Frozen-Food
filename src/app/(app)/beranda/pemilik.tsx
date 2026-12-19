@@ -13,7 +13,7 @@ import { rentangPeriode, type KodePeriode } from '@/lib/periode'
 import { hitungSegmen, perluDihubungi, SEMUA_AKTIVITAS, SEMUA_TIER, type BarisSegmen } from '@/lib/segmen'
 import { inisial } from '@/lib/nav'
 import { Badge, Banner, EmptyState, KpiCard, LencanaTier, Table } from '@/components/ui'
-import { GrafikHarian, type TitikHarian } from '@/components/grafik'
+import { Donat, GrafikArea, Sparkline, type TitikHarian } from '@/components/grafik'
 import { Tren } from '@/components/tren'
 import { PerluTindakan } from '@/components/perlu-tindakan'
 
@@ -83,7 +83,7 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
   // Grafik minimal 7 hari agar tidak hanya satu batang pada periode "hari ini"
   const grafik = periode === 'hari-ini' ? rentangPeriode('7-hari') : { dari, sampai }
 
-  const [rg, st, hr, pr, tp, ak, ig, sg] = await Promise.all([
+  const [rg, st, hr, pr, tp, ak, ig, sg, pk, pm] = await Promise.all([
     supabase.rpc('dashboard_ringkasan', { p_dari: dari, p_sampai: sampai }),
     supabase.rpc('dashboard_stok'),
     supabase.rpc('laporan_keuangan', { p_dari: grafik.dari, p_sampai: grafik.sampai }),
@@ -92,12 +92,23 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
     supabase.rpc('aktivitas_terbaru', { p_limit: 15 }),
     supabase.rpc('cek_integritas'),
     supabase.from('pelanggan_segmen').select('id, nama, telepon, tier, aktivitas, poin, total_belanja, jumlah_transaksi, hari_sejak_belanja').limit(5000),
+    // Kategori produk untuk donat; kolom ini datang dari migration 20261219000100 (bila belum diterapkan, donat disembunyikan).
+    supabase.from('products').select('id, kategori'),
+    supabase.from('customer_orders').select('id', { count: 'exact', head: true }).eq('status', 'menunggu'),
   ])
 
   const r = (rg.data as Ringkasan[] | null)?.[0]
   const s = (st.data as Stok[] | null)?.[0]
   const harian: TitikHarian[] = ((hr.data as TitikHarian[] | null) ?? []).map((x) => ({ ...x, penjualan: num(x.penjualan), laba_kotor: num(x.laba_kotor) }))
-  const produk = ((pr.data as ProdukLaporan[] | null) ?? []).slice(0, 5)
+  const semuaProduk = (pr.data as ProdukLaporan[] | null) ?? []
+  const produk = semuaProduk.slice(0, 5)
+  const kategoriProduk = new Map(((pk.data ?? []) as { id: string; kategori: string | null }[]).map((x) => [x.id, x.kategori ?? 'Lainnya']))
+  const perKategori = new Map<string, number>()
+  for (const p of semuaProduk) {
+    const k = kategoriProduk.get(p.product_id) ?? 'Lainnya'
+    perKategori.set(k, (perKategori.get(k) ?? 0) + num(p.penjualan))
+  }
+  const dataDonat = [...perKategori].map(([label, nilai]) => ({ label, nilai }))
   const teratas = (tp.data as Teratas[] | null) ?? []
   const aktivitas = (ak.data as Aktivitas[] | null) ?? []
   const integritas = (ig.data as Integritas[] | null) ?? []
@@ -109,6 +120,7 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
   const tindakan = tindakanPerluDiambil({
     saranTerbuka: num(s?.saran_terbuka), batchKedaluwarsa: num(s?.batch_kedaluwarsa), batchHampir: num(s?.batch_hampir_kedaluwarsa),
     poMenunggu: num(s?.po_menunggu), pelangganPerluDihubungi: hubungi.length, produkHabis: num(s?.produk_habis), integritasMasalah,
+    pesananMenunggu: pm.count ?? 0,
   })
   const porsiMember = r && r.transaksi > 0 ? Math.round((r.transaksi_member / r.transaksi) * 100) : 0
 
@@ -122,7 +134,7 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
         <nav aria-label="Periode" className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-card">
           {PERIODE.map((x) => (
             <Link key={x.kode} href={`/?p=${x.kode}`} aria-current={periode === x.kode ? 'true' : undefined}
-              className={`rounded-lg px-3.5 py-1.5 text-sm font-semibold transition ${periode === x.kode ? 'bg-brand-700 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}`}>{x.label}</Link>
+              className={`inline-flex min-h-11 items-center rounded-lg px-3.5 text-sm font-semibold transition ${periode === x.kode ? 'bg-navy-800 text-white shadow-sm' : 'text-slate-700 hover:bg-slate-100'}`}>{x.label}</Link>
           ))}
         </nav>
       </div>
@@ -132,9 +144,11 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
       <Banner error={rg.error?.message} />
       {r && (
         <section aria-label="Ringkasan penjualan" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <KpiCard indeks={1} judul="Penjualan" nilai={formatRupiah(num(r.penjualan))} ikon={<Wallet className="size-5" />}
+          <KpiCard indeks={1} utama judul="Penjualan" nilai={formatRupiah(num(r.penjualan))} ikon={<Wallet className="size-5" />}
+            grafik={<Sparkline nilai={harian.map((x) => x.penjualan)} warna="#7dd3fc" />}
             keterangan={<span className="inline-flex items-center gap-1.5"><Tren p={perubahan(num(r.penjualan), num(r.penjualan_sebelumnya))} /> vs periode sebelumnya</span>} />
           <KpiCard indeks={2} judul="Laba kotor" nilai={formatRupiah(num(r.laba_kotor))} ikon={<Coins className="size-5" />} nada="sukses"
+            grafik={<Sparkline nilai={harian.map((x) => x.laba_kotor)} warna="#059669" />}
             keterangan={<span className="inline-flex items-center gap-1.5"><Tren p={perubahan(num(r.laba_kotor), num(r.laba_sebelumnya))} /> vs periode sebelumnya</span>} />
           <KpiCard indeks={3} judul="Transaksi" nilai={String(r.transaksi)} ikon={<Receipt className="size-5" />}
             keterangan={<span className="inline-flex items-center gap-1.5"><Tren p={perubahan(r.transaksi, r.transaksi_sebelumnya)} /> vs periode sebelumnya</span>} />
@@ -147,7 +161,11 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
       )}
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <div className="lg:col-span-2"><GrafikHarian data={harian} judul={`Penjualan dan laba kotor per hari (${grafik.dari === grafik.sampai ? grafik.dari : `${grafik.dari} s/d ${grafik.sampai}`})`} /></div>
+        <div className={pk.error ? "lg:col-span-3" : "lg:col-span-2"}><GrafikArea data={harian} judul={`Penjualan dan laba kotor per hari (${grafik.dari === grafik.sampai ? grafik.dari : `${grafik.dari} s/d ${grafik.sampai}`})`} /></div>
+        {!pk.error && <Donat data={dataDonat} judul="Penjualan per kategori" />}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
         <Panel indeks={9} judul="Stok dan rantai pasok" ikon={<Truck className="size-4" />} tautan={{ href: '/gudang/inventori', label: 'Inventori' }} galat={st.error?.message}>
           {s && <div className="-mx-2 divide-y divide-slate-100">
             <Baris label="Nilai persediaan (layak jual)" nilai={formatRupiah(num(s.nilai_persediaan))} />
@@ -158,9 +176,6 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
             <Baris label="Pesanan pembelian menunggu" nilai={`${s.po_menunggu} · ${formatRupiah(num(s.nilai_po_menunggu))}`} href="/gudang/pembelian" />
           </div>}
         </Panel>
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-3">
         <Panel indeks={10} judul="Pelanggan" ikon={<Users className="size-4" />} tautan={{ href: '/pelanggan/segmen', label: 'Segmentasi' }} galat={sg.error?.message}>
           <div className="mb-3 flex flex-wrap gap-1.5 text-xs">
             {SEMUA_TIER.map((t) => <span key={t} className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-700">{labelTier(t)} <b className="tabular">{perTier[t]}</b></span>)}
@@ -179,7 +194,10 @@ export async function BerandaPemilik({ periode, nama }: { periode: KodePeriode; 
             </ul>
           )}
         </Panel>
-        <Panel indeks={11} className="lg:col-span-2" judul="Produk teratas berdasarkan laba kotor" ikon={<CircleDollarSign className="size-4" />} tautan={{ href: '/laporan', label: 'Laporan' }} galat={pr.error?.message}>
+      </div>
+
+      <div>
+        <Panel indeks={11} judul="Produk teratas berdasarkan laba kotor" ikon={<CircleDollarSign className="size-4" />} tautan={{ href: '/laporan', label: 'Laporan' }} galat={pr.error?.message}>
           {produk.length === 0 ? <EmptyState judul="Belum ada penjualan" teks="Produk terlaba muncul setelah ada transaksi pada periode ini." /> : (
             <Table head={['Produk', 'Terjual', 'Penjualan', 'Laba kotor']}>
               {produk.map((p) => (

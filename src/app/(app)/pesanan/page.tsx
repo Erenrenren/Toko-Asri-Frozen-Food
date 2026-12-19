@@ -1,11 +1,13 @@
 import Link from 'next/link'
-import { CheckCircle2, Clock, ExternalLink, PackageCheck, ShoppingBag, Truck } from 'lucide-react'
+import { CheckCircle2, Clock, ExternalLink, LayoutGrid, List, PackageCheck, ShoppingBag, Truck } from 'lucide-react'
+import { waktuRelatif } from '@/lib/dashboard'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah, formatTanggal } from '@/lib/format'
 import {
   LABEL_METODE_AMBIL,
   LABEL_STATUS_PESANAN,
   NADA_STATUS_PESANAN,
+  slotDariCatatan,
   type MetodeAmbil,
   type StatusPesanan,
 } from '@/lib/pesanan'
@@ -59,12 +61,88 @@ const FILTER_STATUS = [
   { kode: 'semua', label: 'Semua' },
 ] as const
 
+// Tombol transisi status memakai Server Action yang sama untuk tampilan papan dan daftar.
+function AksiStatus({ o }: { o: Pick<OrderRow, 'id' | 'status'> }) {
+  const form = (status: StatusPesanan, isi: React.ReactNode, cls: string, alasan?: string) => (
+    <form action={ubahStatusPesananAction}>
+      <input type="hidden" name="order_id" value={o.id} />
+      <input type="hidden" name="status" value={status} />
+      {alasan && <input type="hidden" name="alasan" value={alasan} />}
+      <button type="submit" className={cls}>{isi}</button>
+    </form>
+  )
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {o.status === 'menunggu' && form('diproses', 'Konfirmasi & siapkan', btnCls)}
+      {o.status === 'diproses' && form('siap_diambil', 'Tandai siap', btnCls)}
+      {(o.status === 'diproses' || o.status === 'siap_diambil') &&
+        form('selesai', <><CheckCircle2 aria-hidden className="size-4" /> Selesaikan</>, 'inline-flex min-h-11 items-center gap-1.5 rounded-2xl bg-mint-700 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-mint-700/90')}
+      {form('dibatalkan', 'Batalkan', btnDangerCls, 'Dibatalkan oleh pengelola toko')}
+    </div>
+  )
+}
+
+const KOLOM: { status: StatusPesanan; judul: string; ikon: React.ReactNode }[] = [
+  { status: 'menunggu', judul: 'Menunggu', ikon: <Clock aria-hidden className="size-4" /> },
+  { status: 'diproses', judul: 'Disiapkan', ikon: <ShoppingBag aria-hidden className="size-4" /> },
+  { status: 'siap_diambil', judul: 'Siap diambil / diantar', ikon: <Truck aria-hidden className="size-4" /> },
+  { status: 'selesai', judul: 'Selesai', ikon: <CheckCircle2 aria-hidden className="size-4" /> },
+]
+
+function PapanPesanan({ pesanan }: { pesanan: OrderRow[] }) {
+  return (
+    <div className="-mx-4 overflow-x-auto px-4 pb-2 md:mx-0 md:px-0">
+      <div className="grid min-w-[60rem] grid-cols-4 gap-4">
+        {KOLOM.map((k) => {
+          const isi = pesanan.filter((o) => o.status === k.status).slice(0, k.status === 'selesai' ? 8 : 50)
+          return (
+            <section key={k.status} aria-labelledby={`kolom-${k.status}`} className="flex flex-col rounded-[1.25rem] bg-slate-100/80 p-3">
+              <h2 id={`kolom-${k.status}`} className="mb-3 flex items-center justify-between px-1 text-sm font-bold text-slate-800">
+                <span className="flex items-center gap-2 text-slate-700">{k.ikon} {k.judul}</span>
+                <span className="tabular rounded-full bg-white px-2 text-xs font-bold text-slate-700">{pesanan.filter((o) => o.status === k.status).length}</span>
+              </h2>
+              {isi.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-slate-300 px-3 py-6 text-center text-xs text-slate-600">Kosong</p>
+              ) : (
+                <ul className="space-y-3">
+                  {isi.map((o) => {
+                    const { slot } = slotDariCatatan(o.catatan)
+                    return (
+                      <li key={o.id} className="space-y-2.5 rounded-2xl border border-slate-200/70 bg-white p-3.5 shadow-card">
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="text-xs font-semibold text-slate-600">#{o.nomor} · {waktuRelatif(o.created_at)}</p>
+                            <p className="truncate text-sm font-bold text-slate-900">{o.nama_pembeli}</p>
+                          </div>
+                          <span className="tabular shrink-0 text-sm font-extrabold text-slate-900">{formatRupiah(o.total)}</span>
+                        </div>
+                        <p className="line-clamp-2 text-xs text-slate-700">{o.customer_order_items.map((it) => `${it.qty}× ${it.nama_produk}`).join(', ')}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge nada="info" titik={false}>{LABEL_METODE_AMBIL[o.metode_ambil]}</Badge>
+                          {slot && <Badge nada="peringatan" titik={false}>{slot}</Badge>}
+                          <Badge nada="info" titik={false}>{o.metode_bayar.toUpperCase()}</Badge>
+                        </div>
+                        {o.status !== 'selesai' && <AksiStatus o={o} />}
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default async function KelolaPesananPage({
   searchParams,
 }: {
-  searchParams: Promise<{ s?: string; ok?: string; error?: string }>
+  searchParams: Promise<{ s?: string; v?: string; ok?: string; error?: string }>
 }) {
-  const { s, ok, error } = await searchParams
+  const { s, v, ok, error } = await searchParams
+  const tampilan = v === 'daftar' ? 'daftar' : 'papan'
   const filter = FILTER_STATUS.some((x) => x.kode === s) ? (s as (typeof FILTER_STATUS)[number]['kode']) : 'aktif'
 
   const supabase = await createClient()
@@ -148,10 +226,22 @@ export default async function KelolaPesananPage({
         />
       </div>
 
+      <nav aria-label="Tampilan pesanan" className="inline-flex rounded-xl border border-slate-200/80 bg-white p-1 shadow-card">
+        {([['papan', 'Papan', LayoutGrid], ['daftar', 'Daftar', List]] as const).map(([kode, label, Ikon]) => (
+          <Link key={kode} href={kode === 'papan' ? '/pesanan' : '/pesanan?v=daftar'} aria-current={tampilan === kode ? 'page' : undefined}
+            className={`inline-flex min-h-11 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition ${tampilan === kode ? 'bg-navy-800 text-white' : 'text-slate-700 hover:bg-slate-100'}`}>
+            <Ikon aria-hidden className="size-4" /> {label}
+          </Link>
+        ))}
+      </nav>
+
+      {tampilan === 'papan' ? (
+        <PapanPesanan pesanan={semua} />
+      ) : (<>
       {/* Filter Status */}
       <div className="flex flex-wrap gap-2">
         {FILTER_STATUS.map((f) => (
-          <Link key={f.kode} href={`/pesanan?s=${f.kode}`} className={pilCls(filter === f.kode)}>
+          <Link key={f.kode} href={`/pesanan?v=daftar&s=${f.kode}`} className={pilCls(filter === f.kode)}>
             {f.label}
           </Link>
         ))}
@@ -214,53 +304,14 @@ export default async function KelolaPesananPage({
                 </div>
               )}
 
-              {/* Kontrol Aksi Transisi Status */}
               {o.status !== 'selesai' && o.status !== 'dibatalkan' && (
-                <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                  {o.status === 'menunggu' && (
-                    <form action={ubahStatusPesananAction}>
-                      <input type="hidden" name="order_id" value={o.id} />
-                      <input type="hidden" name="status" value="diproses" />
-                      <button type="submit" className={`${btnCls} py-2 text-xs`}>
-                        Konfirmasi &amp; Siapkan
-                      </button>
-                    </form>
-                  )}
-                  {o.status === 'diproses' && (
-                    <form action={ubahStatusPesananAction}>
-                      <input type="hidden" name="order_id" value={o.id} />
-                      <input type="hidden" name="status" value="siap_diambil" />
-                      <button type="submit" className={`${btnCls} py-2 text-xs`}>
-                        Tandai Siap Diambil / Diantar
-                      </button>
-                    </form>
-                  )}
-                  {(o.status === 'diproses' || o.status === 'siap_diambil') && (
-                    <form action={ubahStatusPesananAction}>
-                      <input type="hidden" name="order_id" value={o.id} />
-                      <input type="hidden" name="status" value="selesai" />
-                      <button
-                        type="submit"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-mint-600 px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-mint-700"
-                      >
-                        <CheckCircle2 className="size-3.5" /> Selesaikan &amp; Catat ke ERP
-                      </button>
-                    </form>
-                  )}
-                  <form action={ubahStatusPesananAction}>
-                    <input type="hidden" name="order_id" value={o.id} />
-                    <input type="hidden" name="status" value="dibatalkan" />
-                    <input type="hidden" name="alasan" value="Dibatalkan oleh pengelola toko" />
-                    <button type="submit" className={btnDangerCls}>
-                      Batalkan
-                    </button>
-                  </form>
-                </div>
+                <div className="border-t border-slate-100 pt-3"><AksiStatus o={o} /></div>
               )}
             </Card>
           ))}
         </div>
       )}
+      </>)}
     </div>
   )
 }

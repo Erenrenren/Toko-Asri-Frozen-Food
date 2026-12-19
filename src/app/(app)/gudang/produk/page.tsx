@@ -3,6 +3,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase/server'
 import { formatRupiah } from '@/lib/format'
 import { Badge, Banner, Card, Field, PageHeader, Table, btnCls, btnGhostCls, inputCls } from '@/components/ui'
+import { KATEGORI_PRODUK, SATUAN_PRODUK } from '@/lib/produk'
 import { simpanProduk, ubahAktifProduk } from './actions'
 
 type SP = { edit?: string; error?: string; ok?: string }
@@ -24,7 +25,16 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
           <input type="hidden" name="id" defaultValue={p?.id ?? ''} />
           <Field label="SKU *"><input name="sku" required defaultValue={p?.sku} className={inputCls} /></Field>
           <div className="sm:col-span-2"><Field label="Nama produk *"><input name="nama" required defaultValue={p?.nama} className={inputCls} /></Field></div>
-          <Field label="Satuan"><input name="satuan" defaultValue={p?.satuan ?? 'pcs'} className={inputCls} /></Field>
+          <Field label="Satuan">
+            <select name="satuan" defaultValue={p?.satuan ?? 'pcs'} className={inputCls}>
+              {SATUAN_PRODUK.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </Field>
+          <Field label="Kategori">
+            <select name="kategori" defaultValue={p?.kategori ?? 'Olahan siap saji'} className={inputCls}>
+              {KATEGORI_PRODUK.map((k) => <option key={k} value={k}>{k}</option>)}
+            </select>
+          </Field>
           <Field label="Pemasok">
             <select name="supplier_id" defaultValue={p?.supplier_id ?? ''} className={inputCls}>
               <option value="">— belum ada —</option>
@@ -55,7 +65,7 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
           </div>
         </form>
       </Card>
-      <Table head={['Gambar', 'SKU', 'Produk', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
+      <Table head={['Gambar', 'SKU', 'Produk', 'Kategori', 'Pemasok', 'Harga beli', 'Harga jual', 'Min / Pesan ulang', 'Status', '']}>
         {(produk ?? []).map((x) => (
           <tr key={x.id} className={x.aktif ? '' : 'text-slate-400'}>
             <td className="px-3 py-2">
@@ -73,7 +83,8 @@ export default async function ProdukPage({ searchParams }: { searchParams: Promi
               )}
             </td>
             <td className="px-3 py-2 font-mono text-xs">{x.sku}</td>
-            <td className="px-3 py-2 font-medium">{x.nama}</td>
+            <td className="px-3 py-2 font-medium">{x.nama}<span className="block text-xs font-normal text-slate-600">per {x.satuan}</span></td>
+            <td className="px-3 py-2 text-sm">{x.kategori ?? '–'}</td>
             <td className="px-3 py-2">{x.suppliers?.nama ?? '–'}</td>
             <td className="px-3 py-2">{formatRupiah(Number(x.harga_beli))}</td>
             <td className="px-3 py-2">{formatRupiah(Number(x.harga_jual))}</td>

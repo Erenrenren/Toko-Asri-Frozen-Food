@@ -5,6 +5,7 @@ import { formatRupiah, formatTanggal } from '@/lib/format'
 import { Badge, Banner, Card, PageHeader, Table, btnCls, btnGhostCls, inputCls } from '@/components/ui'
 import { terimaBarang, ubahStatusPo } from '../actions'
 import { STATUS_PO } from '@/lib/po-status'
+import { kodeBatchBerikutnya, tanggalWib } from '@/lib/kode-batch'
 
 export default async function PoDetailPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string; ok?: string }> }) {
   const { id } = await params
@@ -20,6 +21,12 @@ export default async function PoDetailPage({ params, searchParams }: { params: P
   const st = STATUS_PO[po.status]
   const sup = po.suppliers as unknown as { nama: string; telepon: string | null }
   const adaTerima = items.some((i) => i.qty_diterima > 0)
+  // Kode batch disiapkan otomatis (B-YYYYMMDD-NNN), satu per item yang masih bisa diterima.
+  const tgl = tanggalWib()
+  const { data: batchHariIni } = await supabase.from('batches').select('kode_batch').like('kode_batch', `B-${tgl}-%`)
+  const sisaItem = items.filter((i) => i.qty_pesan - i.qty_diterima > 0)
+  const kodeSiap = kodeBatchBerikutnya(tgl, (batchHariIni ?? []).map((b) => String(b.kode_batch)), sisaItem.length)
+  const kodeUntuk = Object.fromEntries(sisaItem.map((i, n) => [i.id, kodeSiap[n]]))
 
   return (
     <div className="space-y-4">
@@ -39,7 +46,7 @@ export default async function PoDetailPage({ params, searchParams }: { params: P
       {po.status === 'dipesan' ? (
         <form action={terimaBarang} className="space-y-3">
           <input type="hidden" name="po_id" value={po.id} />
-          <Card><p className="text-sm text-slate-600">Isi jumlah pada item yang diterima. Setiap penerimaan membentuk batch baru; kode batch, lokasi, dan tanggal kedaluwarsa wajib. Boleh menerima sebagian.</p></Card>
+          <Card><p className="text-sm text-slate-600">Isi jumlah pada item yang diterima. Setiap penerimaan membentuk batch baru; kode batch dibuat otomatis, lokasi dan tanggal kedaluwarsa wajib. Boleh menerima sebagian.</p></Card>
           <Table head={['Produk', 'Dipesan', 'Sudah diterima', 'Diterima sekarang', 'Kode batch', 'Lokasi simpan', 'Kedaluwarsa']}>
             {items.map((i) => {
               const sisa = i.qty_pesan - i.qty_diterima
@@ -50,7 +57,7 @@ export default async function PoDetailPage({ params, searchParams }: { params: P
                   <td className="px-3 py-2">{i.qty_diterima}</td>
                   {sisa > 0 ? (<>
                     <td className="px-3 py-2"><input type="hidden" name="item_id" value={i.id} /><input name={`qty_${i.id}`} type="number" min="0" max={sisa} step="1" placeholder={`maks ${sisa}`} className={inputCls + ' w-28'} /></td>
-                    <td className="px-3 py-2"><input name={`kode_${i.id}`} className={inputCls + ' w-32'} /></td>
+                    <td className="px-3 py-2"><input name={`kode_${i.id}`} defaultValue={kodeUntuk[i.id]} readOnly aria-label={`Kode batch ${i.products.nama} (otomatis)`} className={inputCls + ' w-40 bg-slate-50 font-mono text-sm'} /></td>
                     <td className="px-3 py-2">
                       <select name={`lokasi_${i.id}`} className={inputCls}>
                         {(lokasi ?? []).map((l) => <option key={l.id} value={l.id}>{l.nama} ({l.suhu_min ?? '–'}/{l.suhu_maks ?? '–'}°C)</option>)}

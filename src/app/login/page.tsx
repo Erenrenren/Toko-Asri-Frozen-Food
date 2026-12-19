@@ -23,7 +23,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <IntroLogin />
       <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
         {/* Panel brand (desktop) */}
-        <section className="relative hidden overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-brand-900 p-12 text-white lg:flex lg:flex-col lg:justify-between">
+        <section className="relative hidden overflow-hidden bg-gradient-to-br from-navy-800 via-navy-800 to-navy-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
           <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-400/20 blur-3xl" />
           <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-brand-600/20 blur-3xl" />
           <Logo ukuran={44} terang />
@@ -49,7 +49,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <div className="mb-8 lg:hidden"><Logo ukuran={44} /></div>
             <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Selamat datang kembali</h1>
             <p className="mt-2 text-sm text-slate-500">Masuk sebagai pengelola toko atau pembeli Toko Asri Frozen Food.</p>
-            <div className="mt-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card sm:p-8">
+            <div className="mt-6 rounded-[1.25rem] border border-slate-200/70 bg-white p-6 shadow-card sm:p-8">
               {ok && (
                 <p role="status" className="mb-4 rounded-xl border border-mint-100 bg-mint-50 px-4 py-3 text-sm text-mint-700">
                   {ok}
@@ -62,13 +62,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <div className="flex flex-wrap items-center justify-center gap-2">
                 <Link
                   href="/toko"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-brand-200 bg-brand-50 px-3 py-1.5 font-semibold text-brand-800 transition hover:bg-brand-100"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm font-semibold text-brand-800 transition hover:bg-brand-100"
                 >
                   <ShoppingBag className="size-3.5" /> Lihat Katalog Toko
                 </Link>
                 <Link
                   href="/daftar"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-800"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-800"
                 >
                   Daftar Akun Pembeli
                 </Link>
