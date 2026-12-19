@@ -25,6 +25,8 @@ export type Tindakan = { kode: string; teks: string; tautan: string; tingkat: 'm
 export type MasukanTindakan = {
   saranTerbuka: number; batchKedaluwarsa: number; batchHampir: number; poMenunggu: number
   pelangganPerluDihubungi: number; produkHabis: number; integritasMasalah: number
+  // Pesanan pembeli online yang belum dikonfirmasi (opsional agar pemanggil lama tetap jalan).
+  pesananMenunggu?: number
 }
 
 // Daftar "Perlu tindakan": hanya yang jumlahnya > 0, urut mendesak -> perlu -> info.
@@ -32,6 +34,7 @@ export function tindakanPerluDiambil(i: MasukanTindakan): Tindakan[] {
   const semua: (Tindakan & { n: number })[] = [
     { n: i.integritasMasalah, kode: 'integritas', tingkat: 'mendesak', tautan: '/#integritas', teks: `${i.integritasMasalah} pemeriksaan integritas data gagal, periksa segera` },
     { n: i.batchKedaluwarsa, kode: 'kedaluwarsa', tingkat: 'mendesak', tautan: '/gudang/penyesuaian', teks: `${i.batchKedaluwarsa} batch sudah kedaluwarsa, buang dari stok` },
+    { n: i.pesananMenunggu ?? 0, kode: 'pesanan', tingkat: 'mendesak', tautan: '/pesanan', teks: `${i.pesananMenunggu} pesanan pembeli menunggu konfirmasi` },
     { n: i.produkHabis, kode: 'habis', tingkat: 'mendesak', tautan: '/gudang/inventori', teks: `${i.produkHabis} produk stok layak jualnya habis` },
     { n: i.saranTerbuka, kode: 'saran', tingkat: 'perlu', tautan: '/gudang/saran', teks: `${i.saranTerbuka} saran pembelian menunggu keputusan (stok mencapai minimum), siapkan pesanan` },
     { n: i.poMenunggu, kode: 'po', tingkat: 'perlu', tautan: '/gudang/pembelian', teks: `${i.poMenunggu} pesanan pembelian menunggu barang datang` },
