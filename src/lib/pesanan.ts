@@ -96,3 +96,9 @@ export function slotDariCatatan(catatan: string | null | undefined): { slot?: Sl
   const slot = SLOT_WAKTU.find((x) => x === m?.[1])
   return slot && m ? { slot, sisa: (catatan ?? '').slice(m[0].length) } : { sisa: catatan ?? '' }
 }
+
+// Kode ambil yang ditunjukkan pembeli ke kasir: nomor pesanan + 4 karakter awal ID (tidak bisa ditebak dari nomor saja).
+export function kodeAmbil(nomor: number, id: string): string {
+  const potongan = id.replace(/[^0-9a-z]/gi, '').slice(0, 4).toUpperCase()
+  return `ASR-${String(nomor).padStart(4, '0')}-${potongan}`
+}

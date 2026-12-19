@@ -1,6 +1,7 @@
 import { describe, expect, it, test } from 'vitest'
 import {
   bolehTransisiPesanan,
+  kodeAmbil,
   slotDariCatatan,
   susunCatatanPesanan,
   hitungTotalKeranjang,
@@ -76,5 +77,12 @@ describe('slot waktu di catatan pesanan', () => {
     expect(slotDariCatatan('[Slot 15.00–18.00] minta ice gel')).toEqual({ slot: '15.00–18.00', sisa: 'minta ice gel' })
     expect(slotDariCatatan('tanpa slot')).toEqual({ sisa: 'tanpa slot' })
     expect(slotDariCatatan(null)).toEqual({ sisa: '' })
+  })
+})
+
+describe('kodeAmbil', () => {
+  it('menggabungkan nomor 4 digit dan potongan ID', () => {
+    expect(kodeAmbil(27, '9f3c2b10-aaaa-bbbb')).toBe('ASR-0027-9F3C')
+    expect(kodeAmbil(12345, 'ab-cd-ef')).toBe('ASR-12345-ABCD')
   })
 })
