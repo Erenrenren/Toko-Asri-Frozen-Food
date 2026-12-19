@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { Boxes, Receipt, ShoppingBag, Users } from 'lucide-react'
+import Image from 'next/image'
+import { CheckCircle2 } from 'lucide-react'
 import { Logo } from '@/components/logo'
 import { IntroLogin } from './intro'
 import { FormMasuk } from './form-masuk'
@@ -9,11 +10,14 @@ import { FormMasuk } from './form-masuk'
 const SKRIP_INTRO =
   "try{if(sessionStorage.getItem('asri.intro')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.dataset.intro='skip'}catch(e){}"
 
-const FITUR = [
-  { ikon: Boxes, judul: 'Stok per batch', teks: 'Kedaluwarsa dan lokasi simpan tercatat per batch, FEFO otomatis.' },
-  { ikon: Receipt, judul: 'Kasir yang cepat', teks: 'Transaksi, struk, dan laporan laba dalam satu alur.' },
-  { ikon: Users, judul: 'Pelanggan terhubung', teks: 'Poin, tier, dan segmentasi dari setiap penjualan.' },
+// Foto produk yang melayang di panel brand (ilustrasi lokal di /public/produk).
+const FOTO = [
+  { src: '/produk/udang-kupas.svg', cls: 'right-[-1rem] top-8 w-36 rotate-[8deg] lg:right-16 lg:top-24 lg:w-72' },
+  { src: '/produk/es-krim-vanilla.svg', cls: 'right-28 top-20 w-28 -rotate-[7deg] lg:right-80 lg:top-56 lg:w-52' },
+  { src: '/produk/nugget-ayam.svg', cls: 'right-4 top-32 w-28 -rotate-3 lg:right-24 lg:top-[26rem] lg:w-56' },
 ]
+
+const POIN = ['Stok per batch, kedaluwarsa terdekat keluar lebih dulu', 'Pesan online, ambil di toko atau diantar', 'Poin dan tier pelanggan dari setiap belanja']
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string; ok?: string }> }) {
   const { error, ok } = await searchParams
@@ -21,60 +25,74 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <>
       <script dangerouslySetInnerHTML={{ __html: SKRIP_INTRO }} />
       <IntroLogin />
-      <main className="grid min-h-screen lg:grid-cols-[1.05fr_1fr]">
-        {/* Panel brand (desktop) */}
-        <section className="relative hidden overflow-hidden bg-gradient-to-br from-navy-800 via-navy-800 to-navy-600 p-12 text-white lg:flex lg:flex-col lg:justify-between">
-          <div aria-hidden className="pointer-events-none absolute -right-24 -top-24 size-96 rounded-full bg-brand-400/20 blur-3xl" />
-          <div aria-hidden className="pointer-events-none absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-brand-600/20 blur-3xl" />
-          <Logo ukuran={44} terang />
-          <div className="relative max-w-lg">
-            <p className="text-sm font-semibold uppercase tracking-[0.14em] text-brand-200">Fresh Quality, Frozen Convenience</p>
-            <h2 className="mt-4 text-4xl font-extrabold leading-tight tracking-tight">Satu sistem untuk seluruh toko frozen food Anda.</h2>
-            <p className="mt-4 text-base text-slate-300">ERP, SCM, dan CRM yang terhubung: dari barang masuk, penjualan, hingga hubungan dengan pelanggan.</p>
-            <ul className="mt-10 space-y-5">
-              {FITUR.map((f) => (
-                <li key={f.judul} className="flex items-start gap-4">
-                  <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/10 text-brand-200 ring-1 ring-white/15"><f.ikon className="size-5" /></span>
-                  <span><span className="block font-semibold">{f.judul}</span><span className="block text-sm text-slate-300">{f.teks}</span></span>
+      <main className="min-h-screen bg-ice lg:grid lg:grid-cols-[1.1fr_1fr]">
+        {/* Panel brand: di HP jadi header melengkung, di layar lebar jadi panel kiri penuh */}
+        <section className="relative h-[24rem] overflow-hidden rounded-b-[2.25rem] bg-navy-800 text-white lg:sticky lg:top-0 lg:h-screen lg:rounded-none">
+          <div aria-hidden className="absolute -left-20 top-32 size-64 rounded-full bg-sky-400/15 lg:size-[28rem]" />
+          <div aria-hidden className="absolute -right-10 -top-16 size-60 rounded-full bg-sky-300/10 lg:size-[26rem]" />
+          {FOTO.map((f) => (
+            <Image
+              key={f.src}
+              src={f.src}
+              alt=""
+              aria-hidden
+              width={800}
+              height={600}
+              unoptimized
+              priority
+              className={`absolute aspect-[4/3] rounded-3xl object-cover shadow-[0_24px_48px_-18px_rgb(0_0_0/0.65)] ${f.cls}`}
+            />
+          ))}
+          <div className="absolute left-6 top-8 lg:left-12 lg:top-10">
+            <Logo ukuran={42} terang />
+          </div>
+          <div className="absolute inset-x-6 bottom-8 lg:inset-x-12 lg:bottom-14">
+            <span className="inline-block rounded-full bg-sky-300/15 px-3 py-1 text-xs font-bold tracking-wide text-sky-100">Fresh quality, frozen convenience</span>
+            <h1 className="mt-3 text-[2rem] font-extrabold leading-[1.1] tracking-tight lg:text-5xl">
+              Frozen segar,
+              <br />
+              siap kapan saja.
+            </h1>
+            <ul className="mt-6 hidden space-y-2.5 text-[15px] text-sky-100 lg:block">
+              {POIN.map((p) => (
+                <li key={p} className="flex items-center gap-2.5">
+                  <CheckCircle2 aria-hidden className="size-5 shrink-0 text-sky-300" /> {p}
                 </li>
               ))}
             </ul>
           </div>
-          <p className="relative text-xs text-slate-400">Aplikasi internal Toko Asri</p>
         </section>
 
         {/* Formulir */}
-        <section className="flex items-center justify-center bg-ice px-6 py-12">
-          <div className="w-full max-w-md animate-fade-up">
-            <div className="mb-8 lg:hidden"><Logo ukuran={44} /></div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">Selamat datang kembali</h1>
-            <p className="mt-2 text-sm text-slate-500">Masuk sebagai pengelola toko atau pembeli Toko Asri Frozen Food.</p>
-            <div className="mt-6 rounded-[1.25rem] border border-slate-200/70 bg-white p-6 shadow-card sm:p-8">
+        <section className="flex justify-center px-4 pb-10 pt-5 lg:items-center lg:px-10 lg:py-12">
+          <div className="w-full max-w-[26rem] animate-fade-up space-y-4">
+            <div className="rounded-3xl bg-white p-5 shadow-[0_2px_4px_rgb(8_47_73/0.04),0_24px_48px_-24px_rgb(8_47_73/0.3)] sm:p-7">
+              <h2 className="text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Masuk ke akun</h2>
+              <p className="mt-1 text-sm text-slate-600">Untuk pembeli dan pengelola toko.</p>
               {ok && (
-                <p role="status" className="mb-4 rounded-xl border border-mint-100 bg-mint-50 px-4 py-3 text-sm text-mint-700">
-                  {ok}
+                <p role="status" className="mt-4 flex items-start gap-2 rounded-2xl bg-mint-50 px-4 py-3 text-sm font-medium text-mint-700">
+                  <CheckCircle2 aria-hidden className="mt-0.5 size-4 shrink-0" /> {ok}
                 </p>
               )}
-              <FormMasuk galat={error} />
-            </div>
-            <div className="mt-5 flex flex-col gap-2.5 rounded-2xl border border-brand-200/70 bg-white/80 p-4 text-center text-xs text-slate-600">
-              <p className="font-semibold text-slate-800">Ingin berbelanja frozen food?</p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <Link
-                  href="/toko"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-brand-200 bg-brand-50 px-4 text-sm font-semibold text-brand-800 transition hover:bg-brand-100"
-                >
-                  <ShoppingBag className="size-3.5" /> Lihat Katalog Toko
-                </Link>
-                <Link
-                  href="/daftar"
-                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 transition hover:border-brand-300 hover:text-brand-800"
-                >
-                  Daftar Akun Pembeli
-                </Link>
+              <div className="mt-5">
+                <FormMasuk galat={error} />
               </div>
             </div>
-            <p className="mt-4 text-center text-xs text-slate-500">Lupa kata sandi staf? Hubungi pemilik toko.</p>
+
+            <div className="flex items-center gap-3 px-1 text-sm text-slate-600">
+              <span aria-hidden className="h-px flex-1 bg-slate-300" />
+              Baru di Toko Asri?
+              <span aria-hidden className="h-px flex-1 bg-slate-300" />
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              <Link href="/daftar" className="grid min-h-12 place-items-center rounded-2xl bg-white text-[15px] font-extrabold text-brand-800 shadow-[inset_0_0_0_1.5px_var(--color-brand-300)] transition hover:bg-brand-50">
+                Daftar pembeli
+              </Link>
+              <Link href="/toko" className="grid min-h-12 place-items-center rounded-2xl bg-white text-[15px] font-bold text-slate-700 shadow-[inset_0_0_0_1px_#cbd5e1] transition hover:bg-slate-50">
+                Lihat katalog
+              </Link>
+            </div>
+            <p className="text-center text-sm text-slate-600">Lupa kata sandi staf? Hubungi pemilik toko.</p>
           </div>
         </section>
       </main>
