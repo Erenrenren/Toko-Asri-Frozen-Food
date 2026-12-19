@@ -3,14 +3,14 @@ import { ArrowLeft } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getSessionProfile } from '@/lib/auth'
 import { Banner } from '@/components/ui'
-import { alamatPembeli, ambilKatalog } from '../data'
+import { akunPembeli, ambilKatalog } from '../data'
 import { CheckoutClient } from './checkout-client'
 
 export default async function KeranjangPage() {
   const [supabase, profil] = await Promise.all([createClient(), getSessionProfile()])
   const { produk, error } = await ambilKatalog(supabase)
   const isPembeli = profil?.peran === 'pembeli'
-  const alamat = isPembeli && profil ? await alamatPembeli(supabase, profil.userId) : ''
+  const alamat = isPembeli ? ((await akunPembeli(supabase))?.alamat ?? '') : ''
 
   return (
     <div className="space-y-5">

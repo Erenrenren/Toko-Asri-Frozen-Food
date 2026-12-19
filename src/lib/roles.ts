@@ -64,3 +64,10 @@ export function canAccess(peran: Peran, path: string): boolean {
 export function menuFor(peran: Peran): MenuItem[] {
   return MENU[peran]
 }
+
+// Halaman yang boleh dibuka tanpa masuk: halaman masuk/daftar, katalog, detail produk, dan keranjang
+// (keranjang menampilkan ajakan masuk/daftar saat checkout). Pesanan dan akun tetap wajib masuk.
+export function halamanPublik(path: string): boolean {
+  if (path === '/login' || path === '/daftar' || path === '/toko' || path === '/toko/keranjang') return true
+  return path.startsWith('/toko/produk/')
+}

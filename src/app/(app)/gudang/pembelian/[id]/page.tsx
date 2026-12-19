@@ -57,7 +57,7 @@ export default async function PoDetailPage({ params, searchParams }: { params: P
                   <td className="px-3 py-2">{i.qty_diterima}</td>
                   {sisa > 0 ? (<>
                     <td className="px-3 py-2"><input type="hidden" name="item_id" value={i.id} /><input name={`qty_${i.id}`} type="number" min="0" max={sisa} step="1" placeholder={`maks ${sisa}`} className={inputCls + ' w-28'} /></td>
-                    <td className="px-3 py-2"><input name={`kode_${i.id}`} defaultValue={kodeUntuk[i.id]} readOnly aria-label={`Kode batch ${i.products.nama} (otomatis)`} className={inputCls + ' w-40 bg-slate-50 font-mono text-sm'} /></td>
+                    <td className="px-3 py-2"><input name={`kode_${i.id}`} defaultValue={kodeUntuk[i.id]} readOnly aria-label={`Kode batch ${i.products.nama} (otomatis)`} className={inputCls + ' w-40 font-mono text-sm read-only:border-slate-200 read-only:bg-slate-100 read-only:text-slate-700'} /></td>
                     <td className="px-3 py-2">
                       <select name={`lokasi_${i.id}`} className={inputCls}>
                         {(lokasi ?? []).map((l) => <option key={l.id} value={l.id}>{l.nama} ({l.suhu_min ?? '–'}/{l.suhu_maks ?? '–'}°C)</option>)}

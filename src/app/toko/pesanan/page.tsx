@@ -103,7 +103,7 @@ export default async function PesananPembeliPage({
   return (
     <div className="space-y-5">
       <PageHeader title="Pesanan saya" subtitle={`Pesanan atas nama ${profil.nama} di Toko Asri Frozen Food.`}>
-        <Link href="/toko" className={btnGhostCls}>
+        <Link href="/toko" className={`${btnGhostCls} max-sm:hidden`}>
           <ArrowLeft aria-hidden className="size-4" /> Katalog
         </Link>
       </PageHeader>
@@ -197,10 +197,10 @@ export default async function PesananPembeliPage({
 
                 <ul className="divide-y divide-slate-100 text-sm">
                   {o.customer_order_items.map((it) => (
-                    <li key={it.id} className="flex items-center justify-between gap-2 py-2">
-                      <div>
-                        <span className="font-medium text-slate-800">{it.nama_produk}</span>
-                        <span className="ml-2 text-xs text-slate-600">{it.qty} {it.satuan} × {formatRupiah(it.harga_jual)}</span>
+                    <li key={it.id} className="flex items-start justify-between gap-3 py-2">
+                      <div className="min-w-0">
+                        <p className="font-medium text-slate-800">{it.nama_produk}</p>
+                        <p className="tabular text-xs text-slate-600">{it.qty} {it.satuan} × {formatRupiah(it.harga_jual)}</p>
                       </div>
                       <span className="tabular font-semibold text-slate-900">{formatRupiah(it.subtotal)}</span>
                     </li>

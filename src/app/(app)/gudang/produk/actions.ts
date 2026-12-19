@@ -7,6 +7,10 @@ import { kategoriValid, pesanGambarUrl, satuanValid } from '@/lib/produk'
 
 const PATH = '/gudang/produk'
 
+function kolomBelumAda(e: { code?: string; message?: string }, kolom: string): boolean {
+  return (e.code === '42703' || e.code === 'PGRST204') && (e.message ?? '').includes(kolom)
+}
+
 export async function simpanProduk(fd: FormData) {
   await assertGudang()
   const id = str(fd, 'id')
@@ -33,7 +37,15 @@ export async function simpanProduk(fd: FormData) {
     gambar_url: gambarUrl || null,
   }
   const supabase = await createClient()
-  const { error } = id ? await supabase.from('products').update(data).eq('id', id) : await supabase.from('products').insert(data)
+  const simpan = (isi: Record<string, unknown>) =>
+    id ? supabase.from('products').update(isi).eq('id', id) : supabase.from('products').insert(isi)
+  let { error } = await simpan(data)
+  // Sebelum migration 20261219000100 dijalankan, kolom kategori belum ada: simpan tanpa kategori agar form tetap berfungsi.
+  if (error && kolomBelumAda(error, 'kategori')) {
+    const { kategori: _abaikan, ...tanpaKategori } = data
+    void _abaikan
+    ;({ error } = await simpan(tanpaKategori))
+  }
   if (error) kembali(PATH, { error: error.code === '23505' ? 'SKU sudah digunakan produk lain' : pesanGalat(error) })
   revalidatePath(PATH)
   kembali(PATH, { ok: 'Produk disimpan' })

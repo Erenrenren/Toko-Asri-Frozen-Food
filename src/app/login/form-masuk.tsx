@@ -30,7 +30,7 @@ export function FormMasuk({ galat }: { galat?: string }) {
     <form action={login} className="space-y-4">
       {galat && (
         <p id="galat-masuk" role="alert" className="flex items-start gap-2 rounded-2xl bg-red-50 px-4 py-3 text-sm font-medium text-red-800">
-          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {galat}. Periksa lagi lalu coba ulang.
+          <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" /> {galat}
         </p>
       )}
       <label className="block text-sm font-semibold text-slate-700">

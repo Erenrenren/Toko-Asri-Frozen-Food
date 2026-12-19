@@ -18,7 +18,24 @@ export async function ambilKatalog(supabase: SupabaseClient) {
   return { produk, error }
 }
 
-export async function alamatPembeli(supabase: SupabaseClient, userId: string) {
-  const { data } = await supabase.from('customers').select('alamat').eq('user_id', userId).maybeSingle()
-  return (data?.alamat as string | null) ?? ''
+export type AkunPembeli = {
+  nama: string; telepon: string | null; alamat: string | null; poin: number; tier: string
+  total_belanja: number; jumlah_transaksi: number
+}
+
+// Data pelanggan milik pembeli yang sedang masuk, lewat RPC akun_pembeli() (migration 20261219000200).
+// RLS customers tidak mengizinkan pembeli membaca tabel langsung. Null bila RPC belum tersedia atau belum ada data.
+export async function akunPembeli(supabase: SupabaseClient): Promise<AkunPembeli | null> {
+  const { data, error } = await supabase.rpc('akun_pembeli')
+  const r = (Array.isArray(data) ? data[0] : data) as Record<string, unknown> | undefined
+  if (error || !r) return null
+  return {
+    nama: String(r.nama ?? ''),
+    telepon: r.telepon ? String(r.telepon) : null,
+    alamat: r.alamat ? String(r.alamat) : null,
+    poin: Number(r.poin ?? 0),
+    tier: String(r.tier ?? 'reguler'),
+    total_belanja: Number(r.total_belanja ?? 0),
+    jumlah_transaksi: Number(r.jumlah_transaksi ?? 0),
+  }
 }

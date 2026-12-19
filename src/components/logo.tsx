@@ -13,14 +13,15 @@ export function LogoMark({ ukuran = 40, className = '' }: { ukuran?: number; cla
   )
 }
 
-export function Logo({ ukuran = 40, teks = true, terang = false }: { ukuran?: number; teks?: boolean; terang?: boolean }) {
+// `ringkas`: di layar sempit hanya tampil ikon + "Toko Asri" satu baris (subjudul disembunyikan).
+export function Logo({ ukuran = 40, teks = true, terang = false, ringkas = false }: { ukuran?: number; teks?: boolean; terang?: boolean; ringkas?: boolean }) {
   return (
     <span className="inline-flex items-center gap-3">
       <LogoMark ukuran={ukuran} />
       {teks && (
         <span className="leading-tight">
-          <span className={`block text-lg font-extrabold tracking-tight ${terang ? 'text-white' : 'text-slate-900'}`}>Toko Asri</span>
-          <span className={`block text-[11px] font-medium uppercase tracking-[0.16em] ${terang ? 'text-brand-200' : 'text-slate-500'}`}>Frozen food</span>
+          <span className={`block whitespace-nowrap text-lg font-extrabold tracking-tight ${terang ? 'text-white' : 'text-slate-900'}`}>Toko Asri</span>
+          <span className={`${ringkas ? 'hidden sm:block' : 'block'} whitespace-nowrap text-xs font-medium uppercase tracking-[0.16em] ${terang ? 'text-brand-200' : 'text-slate-600'}`}>Frozen food</span>
         </span>
       )}
     </span>

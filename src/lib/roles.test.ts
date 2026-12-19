@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { canAccess, menuFor } from './roles'
+import { canAccess, halamanPublik, menuFor } from './roles'
 
 describe('canAccess', () => {
   test('kasir tidak boleh membuka rute gudang', () => {
@@ -113,5 +113,14 @@ describe('rute CRM (Tahap 3)', () => {
     expect(canAccess('pembeli', '/analitik')).toBe(false)
     expect(canAccess('pembeli', '/keterbatasan')).toBe(false)
     expect(menuFor('staf_gudang').some((m) => m.href.startsWith('/pelanggan'))).toBe(false)
+  })
+})
+
+describe('halamanPublik (tamu tanpa login)', () => {
+  test('katalog, detail produk, keranjang, masuk, dan daftar terbuka', () => {
+    for (const p of ['/toko', '/toko/produk/abc', '/toko/keranjang', '/login', '/daftar']) expect(halamanPublik(p)).toBe(true)
+  })
+  test('pesanan, akun, dan panel pengelola tetap wajib masuk', () => {
+    for (const p of ['/toko/pesanan', '/toko/akun', '/toko/pesanan/x/bayar', '/', '/kasir', '/toko/produk']) expect(halamanPublik(p)).toBe(false)
   })
 })

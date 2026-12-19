@@ -185,7 +185,7 @@ export function KpiCard({
 
 /* ----- Pil filter (tautan) ----- */
 export const pilCls = (aktif: boolean) =>
-  'inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold transition ' +
+  'inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold transition ' +
   (aktif
     ? 'border-brand-700 bg-brand-700 text-white shadow-sm'
     : 'border-slate-200 bg-white text-slate-600 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-800')

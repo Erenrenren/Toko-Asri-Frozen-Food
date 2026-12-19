@@ -1,11 +1,12 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
-import { ClipboardList, Mail, MapPin, Phone } from 'lucide-react'
+import { ChevronRight, ClipboardList, Mail, MapPin, Phone } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getSessionProfile } from '@/lib/auth'
-import { formatRupiah } from '@/lib/format'
+import { formatRupiah, formatTelepon } from '@/lib/format'
 import { RUPIAH_PER_POIN, kemajuanTier, labelTier, type Tier } from '@/lib/loyalty'
 import { Card, LencanaTier } from '@/components/ui'
+import { akunPembeli } from '../data'
 import { TombolKeluar } from './keluar'
 
 export default async function AkunPembeliPage() {
@@ -14,11 +15,8 @@ export default async function AkunPembeliPage() {
   if (profil.peran !== 'pembeli') redirect('/')
 
   const supabase = await createClient()
-  const [{ data: c }, { data: { user } }] = await Promise.all([
-    supabase.from('customers').select('nama, telepon, alamat, poin, tier, total_belanja, jumlah_transaksi').eq('user_id', profil.userId).maybeSingle(),
-    supabase.auth.getUser(),
-  ])
-  const poin = Number(c?.poin ?? 0)
+  const [c, { data: { user } }] = await Promise.all([akunPembeli(supabase), supabase.auth.getUser()])
+  const poin = c?.poin ?? 0
   const tier = (c?.tier ?? 'reguler') as Tier
   const maju = kemajuanTier(poin)
 
@@ -63,7 +61,7 @@ export default async function AkunPembeliPage() {
         <h2 className="mb-3 text-base font-bold text-slate-900">Data diri</h2>
         <dl className="space-y-3 text-sm">
           <div className="flex items-start gap-3"><Mail aria-hidden className="mt-0.5 size-4 text-brand-700" /><div><dt className="text-xs text-slate-600">Email</dt><dd className="font-medium text-slate-900">{user?.email ?? '–'}</dd></div></div>
-          <div className="flex items-start gap-3"><Phone aria-hidden className="mt-0.5 size-4 text-brand-700" /><div><dt className="text-xs text-slate-600">WhatsApp</dt><dd className="font-medium text-slate-900">{c?.telepon ?? 'Belum diisi'}</dd></div></div>
+          <div className="flex items-start gap-3"><Phone aria-hidden className="mt-0.5 size-4 text-brand-700" /><div><dt className="text-xs text-slate-600">WhatsApp</dt><dd className="font-medium text-slate-900">{formatTelepon(c?.telepon) || 'Belum diisi'}</dd></div></div>
           <div className="flex items-start gap-3"><MapPin aria-hidden className="mt-0.5 size-4 text-brand-700" /><div><dt className="text-xs text-slate-600">Alamat</dt><dd className="font-medium text-slate-900">{c?.alamat ?? 'Belum diisi'}</dd></div></div>
         </dl>
       </Card>
@@ -71,7 +69,7 @@ export default async function AkunPembeliPage() {
       <Card className="space-y-2">
         <Link href="/toko/pesanan" className="flex min-h-12 items-center justify-between rounded-xl px-2 text-sm font-semibold text-slate-800 hover:bg-slate-50">
           <span className="flex items-center gap-2.5"><ClipboardList aria-hidden className="size-4 text-brand-700" /> Pesanan saya</span>
-          <span className="tabular text-slate-600">{Number(c?.jumlah_transaksi ?? 0)} transaksi</span>
+          <ChevronRight aria-hidden className="size-4 text-slate-500" />
         </Link>
         <TombolKeluar />
       </Card>
