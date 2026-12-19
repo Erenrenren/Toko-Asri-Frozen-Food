@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { defaultPathFor, type Peran } from '@/lib/roles'
 import { susunAlamat, wilayahValid } from '@/lib/wilayah'
+import { pesanGalatDaftar, pesanGalatMasuk, pesanGalatProfilPembeli } from '@/lib/galat-akun'
 
 // Alamat dari form: jalan diketik, kecamatan & kelurahan dipilih dari dropdown.
 // Mengembalikan null bila tidak diisi, atau pesan galat bila pasangan wilayah tidak valid.
@@ -18,10 +19,10 @@ function alamatDariForm(fd: FormData): { alamat: string | null; galat?: string }
 export async function login(formData: FormData) {
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  if (!email || !password) redirect('/login?error=' + encodeURIComponent('Email dan kata sandi wajib diisi'))
+  if (!email || !password) redirect('/login?error=' + encodeURIComponent('Email dan kata sandi wajib diisi.'))
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) redirect('/login?error=' + encodeURIComponent('Email atau kata sandi salah'))
+  if (error) redirect('/login?error=' + encodeURIComponent(pesanGalatMasuk(error)))
 
   if (data.user) {
     const { data: profil } = await supabase
@@ -57,7 +58,7 @@ export async function daftarPembeliAction(formData: FormData) {
   })
 
   if (error) {
-    redirect('/daftar?error=' + encodeURIComponent(error.message))
+    redirect('/daftar?error=' + encodeURIComponent(pesanGalatDaftar(error)))
   }
 
   // Jika proyek Supabase langsung mengaktifkan sesi (tanpa konfirmasi email), daftarkan profil pembeli otomatis.
@@ -68,7 +69,8 @@ export async function daftarPembeliAction(formData: FormData) {
       p_alamat: alamat,
     })
     if (rpcErr) {
-      redirect('/daftar?error=' + encodeURIComponent(`Akun dibuat, tetapi gagal menyiapkan profil pembeli: ${rpcErr.message}`))
+      // Akun login sudah terbentuk; arahkan ke halaman aktivasi agar pembeli bisa menyelesaikannya tanpa daftar ulang.
+      redirect('/akun-belum-aktif?error=' + encodeURIComponent(`Akun dibuat, tetapi profil pembeli belum siap: ${pesanGalatProfilPembeli(rpcErr)}`))
     }
     redirect('/toko?ok=' + encodeURIComponent('Akun pembeli siap digunakan. Selamat berbelanja!'))
   }
@@ -97,7 +99,7 @@ export async function aktifkanSebagaiPembeli(formData: FormData) {
     p_alamat: alamat,
   })
   if (error) {
-    redirect('/akun-belum-aktif?error=' + encodeURIComponent(error.message))
+    redirect('/akun-belum-aktif?error=' + encodeURIComponent(pesanGalatProfilPembeli(error)))
   }
   redirect('/toko')
 }
