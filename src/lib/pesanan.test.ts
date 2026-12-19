@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import {
   bolehTransisiPesanan,
+  slotDariCatatan,
+  susunCatatanPesanan,
   hitungTotalKeranjang,
   validasiPesananPembeli,
 } from './pesanan'
@@ -56,5 +58,23 @@ describe('aturan pesanan pembeli (single-store)', () => {
         alamatKirim: 'Jl. Melati No. 5',
       }),
     ).toBeNull()
+  })
+})
+
+describe('slot waktu di catatan pesanan', () => {
+  it('menaruh slot di awal catatan', () => {
+    expect(susunCatatanPesanan('15.00–18.00', '  minta ice gel ')).toBe('[Slot 15.00–18.00] minta ice gel')
+  })
+  it('mengabaikan slot yang tidak ada di daftar', () => {
+    expect(susunCatatanPesanan('jam 3', 'halo')).toBe('halo')
+    expect(susunCatatanPesanan(undefined, '')).toBe('')
+  })
+  it('memotong catatan sampai 200 karakter', () => {
+    expect(susunCatatanPesanan('09.00–12.00', 'x'.repeat(300))).toHaveLength(200)
+  })
+  it('membaca slot kembali dari catatan', () => {
+    expect(slotDariCatatan('[Slot 15.00–18.00] minta ice gel')).toEqual({ slot: '15.00–18.00', sisa: 'minta ice gel' })
+    expect(slotDariCatatan('tanpa slot')).toEqual({ sisa: 'tanpa slot' })
+    expect(slotDariCatatan(null)).toEqual({ sisa: '' })
   })
 })
