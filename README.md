@@ -19,6 +19,8 @@ Panduan demo 10–12 menit: [`docs/DEMO.md`](docs/DEMO.md). Panduan desain UI (t
 
 Data di demo adalah data contoh (fiktif). Ganti kata sandi akun demo bila situs dipakai untuk keperluan serius.
 
+**Pembeli** tidak memakai akun demo: buka **Daftar pembeli** di halaman masuk untuk membuat akun sendiri, atau lihat katalog tanpa masuk lewat **Lihat katalog**.
+
 ## Status pengerjaan
 
 | Tahap | Modul | Status |
@@ -27,6 +29,17 @@ Data di demo adalah data contoh (fiktif). Ganti kata sandi akun demo bila situs 
 | 2 | **ERP**: kasir/POS (FEFO), riwayat + struk, penyesuaian stok, laporan keuangan | ✅ tersedia |
 | 3 | **CRM**: pelanggan, riwayat belanja, poin & tier, segmentasi, integrasi kasir | ✅ tersedia |
 | 4 | **Integrasi + dashboard**: dashboard pemilik, beranda per peran, pemeriksa integritas data, uji alur penuh, dokumentasi final | ✅ tersedia |
+| 5 | **Toko online + redesign UI/UX** (v1.1.0): akun pembeli, katalog, checkout, pembayaran, pelacakan pesanan, papan kanban pesanan, data seragam lewat dropdown | ✅ tersedia |
+
+## Pembaruan v1.1.0: toko online pembeli dan redesign UI/UX
+
+**Alur pembeli:** halaman masuk baru → daftar (alamat dari dropdown kecamatan/kelurahan Kota Semarang, meteran kekuatan sandi) → katalog (filter kategori, keranjang tersimpan di perangkat) → detail produk → checkout (ambil di toko / antar lokal, slot waktu, QRIS / transfer / tunai) → instruksi pembayaran → *Pesanan saya* (pelacak tahap, kode ambil, chat WhatsApp toko, pesan lagi) → akun (poin, tier, keluar dengan konfirmasi).
+
+**Panel pengelola:** lencana jumlah pesanan menunggu di menu samping, beranda pemilik dengan grafik area, donat penjualan per kategori, dan sparkline (SVG tanpa pustaka), papan kanban pesanan pembeli, dropdown satuan dan kategori produk, kode batch otomatis `B-YYYYMMDD-NNN` saat penerimaan barang.
+
+**Aturan UI/UX** yang diterapkan (rinciannya di `docs/DESIGN.md`): target sentuh minimal 44 px, kontras teks minimal 4,5:1, teks minimal 12 px, status selalu berupa kata + warna, pesan galat tepat di bawah kolom, dan dukungan *reduced motion*.
+
+**Migration baru** (ikut dijalankan bersama migration lain di langkah 2 di bawah): `20261219000100_satuan_kategori_produk.sql` dan `20261219000200_akun_pembeli.sql`. Opsional: isi `NEXT_PUBLIC_WA_TOKO` (format 62…) untuk menampilkan tombol *Chat toko*.
 
 
 ## Arsitektur
